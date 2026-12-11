@@ -34,5 +34,23 @@ Wichtig:
 3. Das Holen von Daten und die Erzeugung von Plots aus DbLog-Devices werden durch das Attribut plotfork im zugehörigen FHEMWEB-Device zwar beeinflusst, allerdings gelten hier andere Regeln. Siehe dazu den in der Dokumentation den Abschnitt https://wiki.fhem.de/wiki/Datenquellen_in_Xplot#Asynchroner_Datenbankzugriff
 4. Um Xplots mit einem Mausklick aus FileLog-Devices erstellen zu können, ist derzeit noch (11.12.2026) ein gepatchtes Modul 92_FileLog.pm nötig. Außerdem muss die subroutine FileLog_analyzeData() den FHEM-Programmen zur Verfügung gestellt werden. Man findet diese Bestandteile hier: https://forum.fhem.de/index.php?topic=146022.0
 
+## Definition eines Xplot-Devices
+
+  define <name> Xplot [<xplot-Datei>]
+
+Wird keine xplot-Datei angegeben, erzeugt das Xplot-System eine solche unter dem Devicenamen.
+
+Xplot kann durch eine Analysefunktion für FileLog-Dateien auch aus diesen einen ersten Vorschlag für eine solche Konfigurationsdatei machen, siehe Punkt 4 oben. In diesem Fall lautet die Definition
+
+define <name> Xplot FileLog <FileLog-Device>
+
+Der erzeugte Plot weist in der linken oberen Rahmenecke einen kleinen Zwickel in Rahmenfarbe auf.
+- Bewegt man die Maus darüber, erscheint der Link auf das FHEM-Device als Tooltip.
+- Klickt man darauf, wird man auf die Detailseite des FHEM-Devices weitergeleitet
+
+Bei der Definition eines Xplot-Devices kann eine vorhandene .xplot-Datei (ohne Dateiendung !) angegeben werden.
+
+Mehrere Xplot-Devices können eine gemeinsame .xplot-Datei als template verwenden, siehe dazu die Dokumentation
+
 
 ## 
