@@ -3,12 +3,29 @@
 Xplot ist ein 2026 neu entstandenes System zum Erzeugen von Plots mit FHEM.
 
 Es handelt sich hierbei um ein KI-Projekt in Zusammenarbeit mit dem LLM ChatGPT, das Ergebnis wurde einer vollständigen menschlichen Code-Überprüfung unterzogen und extensiv getestet.
-Die Dokumentation findet sich im FHEM-Wikie (https://wiki.fhem.de/wiki/Kategorie:Xplot)
+
+Die Dokumentation findet sich im FHEM-Wiki (https://wiki.fhem.de/wiki/Kategorie:Xplot)
 
 Zum Einstieg empfohlen
 
-    Erste Schritte mit Xplot
-    Konfigurationsbeispiel Gasverbrauch monatlich
+    Erste Schritte mit Xplot https://wiki.fhem.de/wiki/Erste_Schritte_mit_Xplot
+    Konfigurationsbeispiel Gasverbrauch monatlich https://wiki.fhem.de/wiki/Konfigurationsbeispiel_Gasverbrauch_monatlich
 
-Die genaue Beschreibung der Konfigurationsdateien findet sich im Artikel Xplot-Konfiguration, wobei diverse Sektionen der Übersichtlichkeit halber in weitere eigene Artikel ausgelagert wurden. 
+Die genaue Beschreibung der Konfigurationsdateien findet sich im Artikel Xplot-Konfiguration, https://wiki.fhem.de/wiki/Xplot-Konfiguration wobei diverse Sektionen der Übersichtlichkeit halber in weitere eigene Artikel ausgelagert wurden. 
 
+## Installation
+Voraussetzung: Perl-Modul YAML::Tiny installieren (Debian/Ubuntu):
+
+ sudo apt install libyaml-tiny-perl
+
+Danach das Archiv xplot_vXX.zip auspacken und Eigentümer der Xplot-Dateien setzen (FHEM-Dienstkonto üblicherweise `fhem`, Gruppe `dialout`):
+
+ cd /opt/fhem
+ sudo unzip -o /pfad/zur/xplot_vXX.zip
+ sudo chown fhem:dialout FHEM/98_Xplot.pm
+ sudo chown -R fhem:dialout lib/Xplot www/xplot
+
+Wichtig:
+*FHEM muss nach einem Update oder einer Neuinstallation neu gestartet werden, weil die Perl-Codes der Plot-Engine sonst nicht gelesen werden.
+*Das Holen der Daten und die Erzeugung von Plots aus FileLog-Devices werden durch das Attribut plotfork im zugehörigen FHEMWEB-Device gesteuert. Wird es auf 1 gesetzt, werden diese Aufgaben durch Kindprozesse durchgeführt, welche die FHEM-Hauptschleife nicht belasten. Bei plotfork 0 erfolgt die separate HTTP-Abfrage weiterhin, die Berechnung jedoch im Hauptprozess. Ohne explizites Attribut gelten die FHEMWEB-Standardeinstellungen.
+    Das Holen von Daten und die Erzeugung von Plots aus DbLog-Devices werden durch das Attribut plotfork im zugehörigen FHEMWEB-Device zwar beeinflusst, allerdings gelten hier andere Regeln. Siehe dazu den Abschnitt Datenquellen_in_Xplot#Asynchroner_Datenbankzugriff
