@@ -59,7 +59,7 @@ Mehrere Xplot-Devices können eine gemeinsame .xplot-Datei als template verwende
 | --- | --- |
 | `develop` | Aktiver Entwicklungszweig; Änderungen und Tests vorbereiten. |
 | `dist-develop` | Automatisch erzeugte FHEM-Testdistribution aus develop; keine manuellen Merges. |
-| `main-codecopy` | Freigegebener Quellcode; übernimmt getestete Änderungen per Merge aus develop. |
-| `main` | Automatisch erzeugte FHEM-Produktivdistribution aus main-codecopy; keine manuellen Merges. |
+| `develop-released` | Freigegebener Quellcode; übernimmt getestete Änderungen per Merge aus develop. |
+| `main` | Automatisch erzeugte FHEM-Produktivdistribution aus develop-released; keine manuellen Merges. |
 
 Die FHEM-Update-URLs bleiben unverändert: `main/controls_xplot.txt` für Produktivsysteme und `dist-develop/controls_xplot.txt` für Testsysteme.
