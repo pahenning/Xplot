@@ -15,6 +15,7 @@ Die genaue Beschreibung der Konfigurationsdateien findet sich im Artikel Xplot-K
 
 ## Installation
 Voraussetzung: Perl-Modul YAML::Tiny installieren (Debian/Ubuntu):
+  
   sudo apt install libyaml-tiny-perl
 
 Danach das Archiv xplot_vXX.zip auspacken und Eigentümer der Xplot-Dateien setzen (FHEM-Dienstkonto üblicherweise `fhem`, Gruppe `dialout`):
@@ -30,5 +31,8 @@ Danach das Archiv xplot_vXX.zip auspacken und Eigentümer der Xplot-Dateien setz
 Wichtig:
 1. FHEM muss nach einem Update oder einer Neuinstallation neu gestartet werden, weil die Perl-Codes der Plot-Engine sonst nicht gelesen werden.
 2. Das Holen der Daten und die Erzeugung von Plots aus FileLog-Devices werden durch das Attribut plotfork im zugehörigen FHEMWEB-Device gesteuert. Wird es auf 1 gesetzt, werden diese Aufgaben durch Kindprozesse durchgeführt, welche die FHEM-Hauptschleife nicht belasten. Bei plotfork 0 erfolgt die separate HTTP-Abfrage weiterhin, die Berechnung jedoch im Hauptprozess. Ohne explizites Attribut gelten die FHEMWEB-Standardeinstellungen.
-3. Das Holen von Daten und die Erzeugung von Plots aus DbLog-Devices werden durch das Attribut plotfork im zugehörigen FHEMWEB-Device zwar beeinflusst, allerdings gelten hier andere Regeln. Siehe dazu den Abschnitt https://wiki.fhem.de/wiki/Datenquellen_in_Xplot#Asynchroner_Datenbankzugriff
-    Das Holen von Daten und die Erzeugung von Plots aus DbLog-Devices werden durch das Attribut plotfork im zugehörigen FHEMWEB-Device zwar beeinflusst, allerdings gelten hier andere Regeln. Siehe dazu den Abschnitt Datenquellen_in_Xplot#Asynchroner_Datenbankzugriff
+3. Das Holen von Daten und die Erzeugung von Plots aus DbLog-Devices werden durch das Attribut plotfork im zugehörigen FHEMWEB-Device zwar beeinflusst, allerdings gelten hier andere Regeln. Siehe dazu den in der Dokumentation den Abschnitt https://wiki.fhem.de/wiki/Datenquellen_in_Xplot#Asynchroner_Datenbankzugriff
+4. Um Xplots mit einem Mausklick aus FileLog-Devices erstellen zu können, ist derzeit noch (11.12.2026) ein gepatchtes Modul 92_FileLog.pm nötig. Außerdem muss die subroutine FileLog_analyzeData() den FHEM-Programmen zur Verfügung gestellt werden. Man findet diese Bestandteile hier: https://forum.fhem.de/index.php?topic=146022.0
+
+
+## 
