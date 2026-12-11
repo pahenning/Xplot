@@ -1,7 +1,7 @@
 name: Generate FHEM update controls
 on:
   push:
-    branches: [main, develop]
+    branches: [main-codecopy, develop]
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   controls:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    if: github.ref == 'refs/heads/main-codecopy' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,16 +25,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           manifest=$(mktemp)
           perl tools/generate_controls.pl > "$manifest"
-          if [[ "$GITHUB_REF_NAME" == main ]]; then
-            cp "$manifest" controls_xplot.txt
-            git add controls_xplot.txt
-            if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Update FHEM controls"
-            git push origin HEAD:main
+          if [[ "$GITHUB_REF_NAME" == main-codecopy ]]; then
+            destination=main
           else
+            destination=dist-develop
+          fi
             target=$(mktemp -d)
-            git fetch origin dist-develop
-            git worktree add --detach "$target" origin/dist-develop
+            git fetch origin "$destination"
+            git worktree add --detach "$target" "origin/$destination"
             # Remove old distributed paths, then copy the exact source snapshot.
             while read -r mode stamp size path; do
               [[ -n "$path" ]] || continue
@@ -48,6 +46,5 @@ jobs:
             cp CHANGED "$target/CHANGED"
             git -C "$target" add -A
             if git -C "$target" diff --cached --quiet; then exit 0; fi
-            git -C "$target" commit -m "Publish develop $(git rev-parse --short HEAD)"
-            git -C "$target" push origin HEAD:dist-develop
-          fi
+            git -C "$target" commit -m "Publish $GITHUB_REF_NAME $(git rev-parse --short HEAD)"
+            git -C "$target" push origin "HEAD:$destination"
