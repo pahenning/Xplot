@@ -491,38 +491,7 @@ sub Xplot2Png {
 <h3>Xplot</h3>
 <ul>
 <li><a href="https://wiki.fhem.de/wiki/Kategorie:Xplot">Deutsche Dokumentation im Wiki</a></li>
-<ul>
-<p>Xplot erzeugt grafische Darstellungen aus YAML-Konfigurationsdateien unter Verwendung von FileLog, DbLog und konstanten Array-Datenquellen. Die Anzeige erfordert JavaScript. 
-Das FHEMWEB-Attribut <code>plotfork</code> steuert das Rendering über Kindprozesse.</p>
-<a name="Xplotdefine"></a>
-<h4>Define</h4>
-<ul>
-<li><code>define &lt;name&gt; Xplot &lt;config&gt;</code>: Verwende eine Konfigurationsdatei aus <code>www/xplot</code>. Angabe ohne die .xplot Endung.</li>
-<li><code>define &lt;name&gt; Xplot</code>: erzeuge oder benutze eine minimale Xplot-Konfigurationsdatei, benannt nach dem Device</li>
-<li><code>define &lt;name&gt; Xplot FileLog &lt;device&gt;</code>: erzeuge eine Konfigurationsdatei aus dem Aufruf von FileLog_analyzeData 
-(Stand 11.12.2026: erfordert die optionale FileLog-Erweiterung, siehe https://wiki.fhem.de/wiki/Erste_Schritte_mit_Xplot#Erweiterung_von_FileLog ).</li>
-</ul>
-<p>Das Internal SOURCE_CONFIG verlinkt auf den Editor. Dazu müssen die Xplot-Dateien in editFileList aufgenommen werden, 
-siehe https://wiki.fhem.de/wiki/Konfigurationsdateien_f%C3%BCr_Xplot#Bearbeiten_der_Konfigurationsdateien </p>
-<a name="Xplotset"></a>
-<h4>Set</h4>
-<p>Keine set-Kommandos</p>
-<a name="Xplotget"></a>
-<h4>Get</h4>
-<ul>
-<li><a name="Xplot-get-svg"></a><code>get &lt;name&gt; svg</code>: liefere SVG zurück. Kofigurationsbasierte Plots können mit den Parametern rang (spaces ersetzt durch Unterstriche) und einen Epochen-Anker.</li>
-<li><a name="Xplot-get-png"></a><code>get &lt;name&gt; png [width]</code>: liefere eine Base64-codierte PNG-Datei. Der optionale Parameter width ist eine positive Ganzzahl, die Höhe skaliert entsprechend.
-Erfordert XML::LibXML und Image::LibRSVG. Der zurückgelieferte Text muss noch decodiert werden.</li>
-</ul>
-<a name="Xplotattr"></a>
-<h4>Attribute</h4>
-<ul>
-<li><a name="Xplot-attr-plotReplace"></a><code>plotReplace</code>: Leerzeichen-separierte Liste mit name="string" oderr name={Perl expression} Paaren, diese werden 
-in der Konfigurationsdatei als for $fhem{name} ersetzt. Perl-Ausdrücke laufen mit FHEM-Rechten; bitt enur vertrauenswürdigen Code verwenden.</li>
-</ul>
-<h4>Perl interface</h4>
-<p><code>Xplot2Png($name,$filename[, $width])</code> erzeugt eine PNG-Datei (synchron) und liefert bei Erfolg undef zurück, oder einen Fehlerstring. DAs optionale dritte Argument
-kann eine Hash-Referenz mit width, background, range und now sein.</p>
+<li><a href="commandref.html#Xplot">Englische Commandref</a></li>
 </ul>
 
 =end html_DE
