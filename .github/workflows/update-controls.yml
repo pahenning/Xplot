@@ -28,7 +28,7 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == develop-released ]]; then
             destination=main
           else
-            destination=dist-develop
+            destination=develop-dist
           fi
             target=$(mktemp -d)
             git fetch origin "$destination"
