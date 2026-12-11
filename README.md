@@ -9,6 +9,7 @@ Die Dokumentation findet sich im FHEM-Wiki (https://wiki.fhem.de/wiki/Kategorie:
 Zum Einstieg empfohlen
 
 Erste Schritte mit Xplot https://wiki.fhem.de/wiki/Erste_Schritte_mit_Xplot
+
 Konfigurationsbeispiel Gasverbrauch monatlich https://wiki.fhem.de/wiki/Konfigurationsbeispiel_Gasverbrauch_monatlich
 
 Die genaue Beschreibung der Konfigurationsdateien findet sich im Artikel Xplot-Konfiguration, https://wiki.fhem.de/wiki/Xplot-Konfiguration wobei diverse Sektionen der Übersichtlichkeit halber in weitere eigene Artikel ausgelagert wurden. 
