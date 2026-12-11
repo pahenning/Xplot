@@ -19,15 +19,13 @@ Voraussetzung: Perl-Modul YAML::Tiny installieren (Debian/Ubuntu):
   
   sudo apt install libyaml-tiny-perl
 
-Danach das Archiv xplot_vXX.zip auspacken und Eigentümer der Xplot-Dateien setzen (FHEM-Dienstkonto üblicherweise `fhem`, Gruppe `dialout`):
+Um Xplot manuell zu installieren, bitte in der FHEM-Kommandozeile eingeben
 
-  cd /opt/fhem
-    
-  sudo unzip -o /pfad/zur/xplot_vXX.zip
-  
-  sudo chown fhem:dialout FHEM/98_Xplot.pm
-  
-  sudo chown -R fhem:dialout lib/Xplot www/xplot
+  update all https://raw.githubusercontent.com/pahenning/Xplot/main/controls_xplot.txt
+
+Damit Xplot bei allen regulären Updates automatisch mit berücksichtigt wird, stattdessen eingeben
+
+    update add https://raw.githubusercontent.com/pahenning/Xplot/main/controls_xplot.txt
 
 Wichtig:
 1. FHEM muss nach einem Update oder einer Neuinstallation neu gestartet werden, weil die Perl-Codes der Plot-Engine sonst nicht gelesen werden.
