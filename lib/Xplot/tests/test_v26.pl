@@ -1,0 +1,3 @@
+use strict; use warnings; use Test::More; use Xplot::Engine;
+my $r={api_version=>1,canvas=>{width=>800,height=>400},axes=>{x=>{type=>'log'},y=>{type=>'log'}},datasets=>{a=>{columns=>['x','y'],rows=>[[1,1],[10,2],[100,3]]}},objects=>[{type=>'lines',dataset=>'a',fill=>1,fill_from=>2,style=>{fill=>{type=>'linear',stops=>[[0,'red'],[1,'blue']]}}},{type=>'rect',x1=>2,x2=>5},{type=>'spiderweb',dataset=>'a',y=>'y',axes=>3,radius=>100,intervals=>4}],legend=>{reserve=>0.5}};
+my $v=Xplot::Engine::render($r);ok($v->{success},'render V26') or diag explain $v; my $s=$v->{output}{content}//'';like($s,qr/linearGradient/,'gradient');like($s,qr/-fill-/,'fill clip');like($s,qr/<polygon/,'radial polygon');done_testing;

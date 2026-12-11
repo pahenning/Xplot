@@ -1,0 +1,10 @@
+use strict; use warnings;
+use FindBin; use lib "$FindBin::Bin/../..";
+use Test::More;
+use Xplot::Config; use Xplot::Engine;
+local $Xplot::Config::DIRECTORY="$FindBin::Bin/../../../www/xplot";
+my $r=Xplot::Config::request('example_states');
+is_deeply([map {$_->[1]} @{$r->{datasets}{state}{rows}}],[0,1,0,1,1],'mapped states');
+my $out=Xplot::Engine::render($r); ok($out->{success},'state plot'); like($out->{output}{content},qr/>Off<\/text>/,'state label');
+$r=Xplot::Config::request('example_spiderweb'); $out=Xplot::Engine::render($r); ok($out->{success},'radial and relative annotations'); like($out->{output}{content},qr/>Example<\/text>/,'relative text');
+done_testing;

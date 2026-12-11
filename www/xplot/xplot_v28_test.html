@@ -1,0 +1,7 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Xplot V28 Test</title>
+<script type="module" src="./xplot.js"></script>
+<label>FHEMWEB-Basis <input id="base" value="/fhem"></label>
+<label>Xplot-Device <input id="dev" value="ID7m"></label><button id="load">Laden</button>
+<div id="target"></div><script>
+document.getElementById('load').onclick=()=>{const v=document.createElement('xplot-view');v.setAttribute('base',document.getElementById('base').value);v.setAttribute('device',document.getElementById('dev').value);document.getElementById('target').replaceChildren(v);};
+</script></html>

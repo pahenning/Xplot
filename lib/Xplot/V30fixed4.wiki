@@ -1,0 +1,5 @@
+== Änderungen in V30fixed4 ==
+=== Arithmetische Koordinatenausdrücke ===
+Bei datenreihenbezogenen Objekten können Spaltennamen und Statistikvariablen in x und y kombiniert werden, z.B. <code>y: y+$current{chargem}</code>. Statistikvariablen werden vor der zeilenweisen Auswertung ersetzt. Statische Objektkoordinaten werden weiterhin numerisch ausgewertet. Fehler bei der Kompilierung nennen Objektindex (beginnend bei 1), Typ, Dataset, Parameter und Ausdruck. Achsengrenzenvariablen sind in datenreihenbezogenen Koordinaten nicht zulässig, da diese die Achsenskalierung beeinflussen.
+=== HTML-Videoplayer ===
+Bei video-Objekten mit einer auf .html oder .htm endenden URL (ohne Query und Fragment) wird ein iframe statt eines nativen video-Elements erzeugt. Die Mediensteuerung lädt die Seite bei Sichtbarkeit und entlädt sie bei Ausblendung. Die Wiedergabeparameter werden von der eingebetteten Seite bestimmt. Andere URLs werden wie bisher behandelt.

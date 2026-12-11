@@ -1,0 +1,20 @@
+api_version: 1
+canvas:
+  width: 800
+  height: 400
+objects:
+  - type: image
+    x: 0.25
+    y: 0.5
+    width: 300
+    height: 200
+    src: /camera/snapshot.jpg
+    refresh: 10
+  - type: video
+    x: 0.75
+    y: 0.5
+    width: 300
+    height: 200
+    src: /camera/video.mp4
+    poster: /camera/snapshot.jpg
+    controls: true

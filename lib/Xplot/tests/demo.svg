@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400">
+<rect width="100%" height="100%" fill="white"/>
+<defs><clipPath id="plot-area"><rect x="70" y="45" width="705" height="300"/></clipPath></defs>
+<text x="400" y="25" font-family="sans-serif" font-size="17" text-anchor="middle">Test &lt;notitle&gt; &amp; Perl</text>
+<line x1="70" y1="45" x2="70" y2="345" stroke="#e5e5e5"/>
+<line x1="246.25" y1="45" x2="246.25" y2="345" stroke="#e5e5e5"/>
+<line x1="422.5" y1="45" x2="422.5" y2="345" stroke="#e5e5e5"/>
+<line x1="598.75" y1="45" x2="598.75" y2="345" stroke="#e5e5e5"/>
+<line x1="775" y1="45" x2="775" y2="345" stroke="#e5e5e5"/>
+<line x1="70" y1="345" x2="775" y2="345" stroke="#e5e5e5"/>
+<line x1="70" y1="285" x2="775" y2="285" stroke="#e5e5e5"/>
+<line x1="70" y1="225" x2="775" y2="225" stroke="#e5e5e5"/>
+<line x1="70" y1="165" x2="775" y2="165" stroke="#e5e5e5"/>
+<line x1="70" y1="105" x2="775" y2="105" stroke="#e5e5e5"/>
+<line x1="70" y1="45" x2="775" y2="45" stroke="#e5e5e5"/>
+<rect x="70" y="45" width="705" height="300" fill="none" stroke="#444"/>
+<line x1="70" y1="45" x2="70" y2="345" stroke="#444"/>
+<line x1="70" y1="345" x2="66" y2="345" stroke="#444"/>
+<text x="61" y="345" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">10</text>
+<line x1="70" y1="285" x2="66" y2="285" stroke="#444"/>
+<text x="61" y="285" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">11</text>
+<line x1="70" y1="225" x2="66" y2="225" stroke="#444"/>
+<text x="61" y="225" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">12</text>
+<line x1="70" y1="165" x2="66" y2="165" stroke="#444"/>
+<text x="61" y="165" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">13</text>
+<line x1="70" y1="105" x2="66" y2="105" stroke="#444"/>
+<text x="61" y="105" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">14</text>
+<line x1="70" y1="45" x2="66" y2="45" stroke="#444"/>
+<text x="61" y="45" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">15</text>
+<text transform="translate(35.8 195) rotate(-90)" text-anchor="middle" font-family="sans-serif" font-size="12">Temperatur</text>
+<line x1="70" y1="345" x2="775" y2="345" stroke="#444"/>
+<line x1="70" y1="345" x2="70" y2="349" stroke="#444"/>
+<text x="70" y="365" font-family="sans-serif" font-size="11" text-anchor="middle">0</text>
+<line x1="246.25" y1="345" x2="246.25" y2="349" stroke="#444"/>
+<text x="246.25" y="365" font-family="sans-serif" font-size="11" text-anchor="middle">1</text>
+<line x1="422.5" y1="345" x2="422.5" y2="349" stroke="#444"/>
+<text x="422.5" y="365" font-family="sans-serif" font-size="11" text-anchor="middle">2</text>
+<line x1="598.75" y1="345" x2="598.75" y2="349" stroke="#444"/>
+<text x="598.75" y="365" font-family="sans-serif" font-size="11" text-anchor="middle">3</text>
+<line x1="775" y1="345" x2="775" y2="349" stroke="#444"/>
+<text x="775" y="365" font-family="sans-serif" font-size="11" text-anchor="middle">4</text>
+<text x="422.5" y="389" text-anchor="middle" font-family="sans-serif" font-size="12">Zeit</text>
+<g clip-path="url(#plot-area)">
+<path d="M70 201 L246.25 189 M598.75 177 L775 135 " fill="none" stroke="#0088cc" stroke-width="2"/>
+<circle cx="70" cy="201" r="3" fill="#0066aa"/>
+<circle cx="246.25" cy="189" r="3" fill="#0066aa"/>
+<circle cx="598.75" cy="177" r="3" fill="#0066aa"/>
+<circle cx="775" cy="135" r="3" fill="#0066aa"/>
+<line x1="70" y1="165" x2="775" y2="165" stroke="red" stroke-width="2" stroke-dasharray="6 4"/>
+</g></svg>

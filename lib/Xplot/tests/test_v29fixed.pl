@@ -1,0 +1,8 @@
+use strict; use warnings; use FindBin; use lib "$FindBin::Bin/../.."; use Test::More; use Encode qw(encode_utf8); use File::Temp qw(tempdir); use Xplot::Config; use Xplot::Layout qw(calculate); use Xplot::Engine;
+require "$FindBin::Bin/../../../FHEM/98_Xplot.pm";
+my $u=chr(252); is(main::Xplot_Unicode(encode_utf8($u)),$u,'UTF8 bytes'); utf8::upgrade($u); is(main::Xplot_Unicode($u),$u,'characters unchanged');
+my $dir=tempdir(CLEANUP=>1); local $Xplot::Config::DIRECTORY=$dir; open my $fh,'>',"$dir/bad.xplot" or die $!; print $fh "a: 1\nb: 2\n  c: 3\n"; close $fh; eval { Xplot::Config::load_template('bad') }; like($@,qr/line 3/,'YAML source line');
+my $r={api_version=>1,canvas=>{width=>600,height=>400},axes=>{x=>{label=>'Time'},y=>{}},coordinates=>{main=>{x_axis=>'x',y_axis=>'y'}},legend=>{position=>'top'},datasets=>{a=>{columns=>['x','y'],rows=>[[0,0],[10,10]]}},objects=>[{type=>'lines',dataset=>'a',label=>'Legend'}]};
+sub layout {calculate($r,{x=>[0,10],y=>[0,10]},{x=>1},{y=>1},{x=>[0,10]})}
+for my $frame (qw(rect rounded)) { $r->{canvas}{frame}=$frame; my $l=layout(); is($l->{legend}{top_inset}+($frame eq 'rounded'?8.4:0),15,'frame inset'); for my $pos(qw(top bottom outside)){ $r->{legend}={position=>$pos,outside=>1}; my $o=Xplot::Engine::render($r); ok($o->{success},"$frame $pos"); } $r->{legend}={position=>'top'}; }
+my $a=Xplot::Engine::render($r)->{output}{content}; $r->{layout}={legend_shiftx=>10,legend_shifty=>-5}; my $b=Xplot::Engine::render($r)->{output}{content}; my @a=$a=~/<text x="([\d.]+)" y="([\d.]+)"[^>]*>Legend</; my @b=$b=~/<text x="([\d.]+)" y="([\d.]+)"[^>]*>Legend</; is($b[0]-$a[0],10,'shift x'); cmp_ok(abs($b[1]-$a[1]+5),'<',1e-8,'shift y'); done_testing;

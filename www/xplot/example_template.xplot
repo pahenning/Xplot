@@ -1,0 +1,50 @@
+api_version: 1
+canvas:
+  title: '$fhem{room}'
+  width: 800
+  height: 400
+sources:
+  temperature:
+    type: filelog
+    device: '$fhem{logdevice}'
+    spec:
+      regex: '$fhem{device}:temperature:'
+      column: 4
+    range: day
+  humidity:
+    type: filelog
+    device: '$fhem{logdevice}'
+    spec:
+      regex: '$fhem{device}:humidity:'
+      column: 4
+    range: day
+axes:
+  time:
+    type: time
+    range: day
+  temperature:
+    type: linear
+    position: right
+    label: '°C'
+  humidity:
+    type: linear
+    position: left
+    label: '%'
+coordinates:
+  temperature:
+    x_axis: time
+    y_axis: temperature
+  humidity:
+    x_axis: time
+    y_axis: humidity
+objects:
+  - type: line
+    dataset: temperature
+    coordinates: temperature
+    style:
+      stroke: red
+  - type: line
+    dataset: humidity
+    coordinates: humidity
+    style:
+      stroke: blue

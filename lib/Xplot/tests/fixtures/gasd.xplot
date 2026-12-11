@@ -1,0 +1,63 @@
+api_version: 1
+canvas:
+  title: Gas
+sources:
+  power:
+    type: filelog
+    device: GasD
+    spec:
+      regex: 'G.Verb.energy:'
+      column: 7
+    range: day
+  power.av:
+    type: filelog
+    device: GasD
+    spec:
+      regex: 'G.Verb.power.av:'
+      column: 4
+    range: day
+  energy:
+    type: filelog
+    device: GasD
+    spec:
+      regex: 'G.Verb.energy:'
+      column: 4
+    range: day
+  energy_ac:
+    type: filelog
+    device: GasD
+    spec:
+      regex: 'G.Verb.energy_AC:'
+      column: 4
+    range: day
+axes:
+  time:
+    type: time
+    position: bottom
+    range: day
+  power:
+    type: linear
+    position: left
+  energy:
+    type: linear
+    position: right
+coordinates:
+  power:
+    x_axis: time
+    y_axis: power
+  energy:
+    x_axis: time
+    y_axis: energy
+objects:
+  - type: lines
+    dataset: power
+    coordinates: power
+  - type: lines
+    dataset: power.av
+    coordinates: power
+  - type: lines
+    dataset: energy
+    coordinates: energy
+  - type: lines
+    dataset: energy_ac
+    coordinates: energy

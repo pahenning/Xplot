@@ -1,0 +1,239 @@
+# Xplot – Installation
+
+Perl-Modul YAML::Tiny installieren (Debian/Ubuntu):
+
+```sh
+sudo apt install libyaml-tiny-perl
+```
+
+Archiv auspacken und Eigentümer der Xplot-Dateien setzen (FHEM-Dienstkonto üblicherweise `fhem`, Gruppe `dialout`):
+
+```sh
+cd /opt/fhem
+sudo unzip -o /pfad/zur/xplot_v24.4.zip
+sudo chown fhem:dialout FHEM/98_Xplot.pm
+sudo chown -R fhem:dialout lib/Xplot www/xplot
+```
+
+Bei einem Update gegebenenfalls alte README_v*.md in lib/Xplot entfernen.
+Anschließend FHEM neu starten, damit auch die Perl-Bibliotheken neu geladen werden.
+
+20fixed: layout corrections and optional legend.background (RGB or theme color).
+
+Version 22: optional theme plot_background; transparent default canvas and plot backgrounds; full rounded frame fill; improved Y title spacing; automatic minor ticks (axes.<name>.subticks: false disables); top-level grid: false or mapping x: true/false, y: auto/left/right/false, style: dotted (default) or existing dash styles.
+
+Version 21: bars align/width/fill; steps align; removed ibars, fsteps, histeps. Right legend text uses SVG end anchoring. See Wiki changes for migration.
+
+Migration: steps now defaults to center; use align: left for old steps,
+right for old fsteps, center for old histeps. Use bars with width: interval,
+align: right for interconnected bars; fill: false for outlines. Numeric width
+is in X-axis units (seconds for time). Interval bars stop at the first/last
+sample; no extrapolation. Existing bar_width remains a fallback for width.
+
+## Version 23
+
+- Theme lookup: www/xplot/themes.yaml first, lib/Xplot/themes.yaml fallback. Back up customized themes before unpacking.
+- Date labels omit leading zeros; first date includes year. Calendar-year axes use twelve German month abbreviations.
+- `define NAME Xplot` creates NAME.xplot if absent.
+- DbLog source: type: dblog, device: LogDB, source: Wetterstation, reading: temperature, range: day. Uses DbLog_Get; verify against installed FHEM.
+- Optional navigation mapping: enabled: true, group: main, zoom_levels (YAML list). The first plot defines group settings. Browser fetches SVG and navigation metadata via the Xplot FHEMWEB extension; no page reload.
+- PNG: `{ Xplot2Png("NAME", "/tmp/plot.png") }`; optional hash with background, range, now (epoch). Requires XML::LibXML and Image::LibRSVG.
+- PNG and live FHEM integration require installation tests.
+
+## Version 23fixed
+
+- Range parser accepts spaced and compact plural ranges (6 hours, 3 days, 5 years). Navigation initialization errors are logged.
+- Calendar-year X axes: twelve month labels, year on a separate left-aligned row. Calendar-month X axes: day numbers with a dot, month abbreviation and year on a separate left-aligned row. Layout reserves space for the extra row. Top axes place the extra row outward.
+- FHEM plots have a clickable upper-left frame corner (15 SVG units), independent of navigation and frame shape. The link opens the Xplot device details, including after navigation refresh. Standalone rendering and PNG export do not receive the link. Multi-viewport plots have one link in the first panel.
+
+## Version 24
+
+Shared templates: `plotReplace` accepts whitespace-separated `name="string"`
+or `name={Perl expression}` pairs. Example:
+
+```
+define TH.XP Xplot example_template
+attr TH.XP plotReplace device="TH.EG" logdevice="TH.EG.FL" room={AttrVal("TH.EG","room","")}
+```
+
+`$fhem{name}` is replaced once in YAML scalar values (not mapping keys),
+after parsing and before source loading. Quote placeholders in YAML. Each
+render loads a fresh configuration; navigation metadata and dimensions reuse
+that same configuration. PNG uses the same parameter evaluation. Standalone
+callers may pass a hash reference as the fourth argument to Config::request
+or second argument to Config::load. Missing/duplicate parameters, invalid
+syntax, undefined or reference results are errors. Empty strings and zero
+are allowed. Names cannot contain whitespace, `=` or `}`. In literal strings,
+`\"` and `\\` are decoded. Perl expressions execute in package main with
+FHEM process privileges: only trusted administrators may edit plotReplace;
+there is no expression sandbox or separate FHEM authorization check here.
+Run tests from the installation root with `perl -Ilib lib/Xplot/tests/test_v24.pl`.
+
+### Version 24.1
+
+- Static arithmetic (`+`, `-`, `*`, `/`, parentheses) in numeric YAML fields after `$fhem{...}` substitution; compact range strings retain their existing syntax. Text and dataset expressions are unchanged.
+- Duplicate YAML mapping keys are rejected, including duplicate top-level sections.
+- Calendar day plots have a second date row; `date_label: false` disables the additional row on time axes.
+- Numeric axes accept `ticks`, a list of `[position, label]` pairs. Positions support static arithmetic. Manual ticks replace automatic major and minor ticks; out-of-range ticks are omitted, and the grid follows major ticks. `ticks: []` disables ticks.
+- Run regression tests from the installation root with `PERL5LIB="$PWD/lib" prove lib/Xplot/tests/test_*.pl` (bridge and FileLog adapter scripts are standalone demos, not TAP tests).
+
+### Version 24.2
+
+- `Xplot2Png(name, filename, width)` accepts an optional positive integer pixel width. The original SVG viewBox and layout are preserved; the raster height is rounded proportionally. The existing options hash remains supported, including `width`, `background`, `range`, `now`. Export remains synchronous.
+- `plotWidth` and `plotHeight` are removed. Delete old attributes before upgrading; in YAML templates use canvas width/height with `$fhem{...}` and `plotReplace`. Legacy direct FileLog/reading definitions use fixed defaults (900×350 / 800×400); switch to YAML for configurable dimensions.
+- Failed plots display a linked device name. Navigation errors also identify the failing device when a response is received.
+- `SOURCE_CONFIG` displays a link to FHEMWEB's configuration editor. The raw name is kept in `.SOURCE_CONFIG`; the browser supplies the current CSRF token. Configure FHEMWEB `editFileList` to include the Xplot files. No changes to FHEMWEB are needed.
+
+### Version 24.3
+
+FileLog requests use an inclusive upper timestamp one second before the
+exclusive Xplot range end. Axis ranges and DbLog requests are unchanged.
+FileLog sources using the same device, CURRENT file selection and time
+interval are fetched together in one FileLog_Get call. Results are split
+at the ordered column-spec separators, including empty datasets.
+Specifications without an explicit nonempty default or with custom/delta
+functions are fetched individually to preserve FileLog rescan and evaluation
+semantics. No changes to FHEM's 92_FileLog.pm are required.
+
+### Version 24.4 — deferred FHEMWEB rendering
+
+Room and detail views now emit placeholders. The browser requests JSON containing SVG, canvas dimensions and navigation metadata from `/Xplot_showLog`. FHEMWEB owns the fork lifecycle; set `attr WEB plotfork 1` to enable it explicitly (replace WEB with the web instance). With `plotfork 0`, requests still load separately but render in the main process. No core module changes are needed.
+
+Navigation uses the same endpoint; a group accepts one navigation action at a time and updates only after all member responses succeed. Errors retain device links. Initial placeholder height is provisional until the actual canvas size arrives.
+
+DbLog configurations are conservatively retried via the non-forkable `/Xplot_renderSync` endpoint when a child detects a DbLog source, before fetching data. DbLog fork safety has not been verified. `plotReplace` expressions should be read-only; they may be evaluated twice on this fallback. `get <device> svg` and `Xplot2Png` remain synchronous. JavaScript is required for web plots.
+
+## Version 25
+
+The FHEM command `get NAME png [width]` returns a single line of Base64-encoded PNG data (not raw binary). Decode it to obtain a PNG file. Width is optional and must be a positive integer; the height is proportional. The command uses the same synchronous export path as `Xplot2Png`, with a private temporary directory removed after the request. For direct file output use `Xplot2Png` as before. Both require XML::LibXML and Image::LibRSVG.
+
+Date variables `${month_name}` and `${year}` describe the calendar date of the render anchor (`now`, normally the current time), not the displayed interval. Navigation may retain an anchor while changing the range. For navigable plot titles use `${range_start:%B %Y}` or `${range_end:%d.%m.%Y}`. The latter represents the exclusive upper boundary, not the last included second. These formats use Perl strftime and local time.
+
+Named Perl routines in the integration and engine have descriptive headers. The FHEM module includes English commandref documentation and a German Wiki reference. DbLog fork safety remains unverified; the synchronous fallback from 24.4 remains active.
+
+## Version 26fixed – new options
+
+* Curve objects: `fill: true`, `baseline: 0` (default), or `baseline_dataset: id`.
+  `x_values: same` or `interpolate` matches baseline samples. `fill_from` and
+  `fill_to` restrict the filled region without restricting the visible curve.
+* `rect`: optional `x1`, `x2`, `y1`, `y2` default to axis limits. `autoscale`
+  defaults to false. `fill` defaults to true; stroke width defaults to zero.
+* `style.fill` accepts a color or a mapping with `type: linear` or `radial`,
+  `direction: down` (linear: up/down/left/right), and `stops`, each an array
+  `[position, color, optional opacity]`. Theme-specific named gradients can
+  be placed under `gradients` in the theme. Gradients currently use the SVG
+  element bounding box.
+* `spiderweb`: `dataset` supplies rows `[x,n]` (radial value, axis number).
+  `axes` is an integer >=3, `radius` is the positive radial maximum,
+  `intervals` is the number of subdivisions (default 5). Axis 1 points up.
+  A viewport containing only spiderweb objects has no Cartesian ticks or grid.
+  Use columns `x,n` or explicitly select the columns using `x` and `y`.
+* `type: log` on either Cartesian axis uses base 10 and positive limits.
+  Nonpositive samples break curves. The default baseline is the lower limit.
+* `legend.reserve`: fraction of legend height reserved (0..1, default 1).
+
+Known limitations: gradient object/viewport scopes are not implemented;
+interpolated baselines can bridge gaps in the baseline dataset; mixed radial/Cartesian plots retain Cartesian axes. Time bounds accept local YYYY-MM-DD or YYYY-MM-DD HH:MM:SS (also T or underscore separators). Logarithmic minor ticks are not implemented.
+
+## Version 27
+
+* Flow sequences in list-valued configuration fields support nested lists, including gradient stops, axis ticks, viewport show_axes and spiderweb labels. YAML::Tiny remains the parser; arbitrary YAML flow mappings are not supported.
+* `point:diamond:4` and `text` are dataset-free objects with x/y coordinates. Point shapes match `points`. Text supports `text`, `anchor` (top/middle/bottom combined with left/center/right), `rotate` (clockwise degrees), and style font_size, font_family, font_weight, font_style, fill, fill_opacity. Both default to no autoscaling.
+* Spiderweb-only viewports need no Cartesian coordinates or axes. Multiple spiderweb objects in a viewport share axes, radius, intervals and axis_labels. Use `viewport` to assign a radial object to a named viewport.
+* Logarithmic axes (base 10): subticks defaults to auto; false disables them; a list such as [2, 5] selects multipliers. `grid.subticks: true` draws minor grid lines for selected logarithmic grid axes.
+* See example_annotations, example_spiderweb, example_envelope_gradients and example_logarithmic in www/xplot.
+== Version 27fixed ==
+=== Zustandswerte ===
+Der optionale Parameter map in einer Datenquelle ordnet Rohwerte numerischen Y-Werten zu. Nicht zugeordnete Werte ergeben Datenlücken. Unterstützt werden array, filelog und dblog.
+<syntaxhighlight lang="yaml">
+    map:
+      'Off': 0
+      'On': 1
+    hold: true
+</syntaxhighlight>
+hold gilt für FileLog und DbLog: Der letzte verfügbare Wert vor dem Intervall wird am Anfang eingesetzt, der letzte Wert bis zum Intervallende bzw. zur Gegenwart fortgeführt. Die historische Abfrage kann bei großen Logs teuer sein; die tatsächliche Historienverfügbarkeit hängt vom Backend ab.
+Für Zustände steps mit align: left verwenden. Optional fill: true und baseline: 0.
+<syntaxhighlight lang="yaml">
+    ticks:
+      - [0, 'Off']
+      - [1, 'On']
+</syntaxhighlight>
+Numerische Ticklisten ohne Beschriftungen sind ebenfalls zulässig.
+=== Annotationen ===
+point und text können mit viewport (Standard main), x (radialer Wert) und n (auch gebrochener Achsenindex, 1 bis kleiner N+1) radial positioniert werden. Alternativ coordinates: relative mit x und y zwischen 0 und 1; Ursprung links unten im Plotbereich. Diese Annotationen beeinflussen die Skalierung nicht.
+=== Spiderweb ===
+scale_axis: false deaktiviert die Skalenbeschriftung und Ticks links der oberen radialen Achse. Standard true. Die obere Legende erhält bei rein radialen Plots 6 Pixel zusätzlichen Abstand.
+
+## V28
+See HTTP.wiki for the public HTTP API and standalone web component. Spiderweb objects accept `min` (default 0), strictly less than `radius`; all polygons in a viewport must share the radial scale. Radial annotations use the same scale.
+
+## V28fixed
+Spiderweb polygon values below `min` or above `radius` are drawn at the nearest radial boundary; source values remain unchanged. Invalid, duplicate and missing samples report the dataset and available row/axis/value details. Radial `text` and `point` coordinates may exceed `radius` without changing the scale; viewport clipping still applies. Coordinates below `min` remain invalid.
+
+## V29
+
+`<xplot-view device="EDay12" width="400" height="250" refresh="60">` uses a visibility-aware refresh interval in seconds (default 0). Initial requests are lazy. Base URL precedence: explicit `base`, `meta[name="fhemweb_url"]`, `/fhem`. Hidden plots do not start periodic requests; an in-flight request may finish. Navigation state is retained.
+
+Optional YAML configuration:
+
+```yaml
+interaction:
+  tooltip: true
+  legend: true
+  cursor: true
+  cursor_group: energy
+```
+
+All switches default to false. Tooltips show nearest actual Cartesian samples; legend toggles existing labelled objects without rescaling. Cursor synchronization uses the first series' X axis and matching axis types within the same document. JSON adds `interaction.panels` with panel bounds, series metadata and points `[x,y,svg_x,svg_y]`. Radial cursor/tooltips are not supported. No server request is needed for these interactions.
+
+DbLog is allowed in FHEMWEB forked rendering, including the public endpoint. If problems arise, use `attr <FHEMWEB-device> plotfork 0`. Direct get and PNG export remain synchronous. No change to `$FW_xplotdir`.
+
+## V29fixed
+
+`legend.position: top` or `bottom` can be combined with `legend.outside: true`.
+The legacy `position: outside` remains an alias for a bottom outside legend.
+Top inside legends start 15 SVG units below the actual frame edge.
+Outside legends reserve space in addition to axis margins; `reserve: 1` is recommended.
+`legend.shiftx` and `legend.shifty` default to zero and move the legend after layout (positive right/down), without changing reserved space.
+FHEM replacement values are normalized to Unicode; YAML diagnostics retain source fragments and identify uniquely matching source lines.
+
+## V29extended: automatic configuration generation
+
+`define <name> Xplot FileLog <logdevice>` now calls the optional FHEM
+function `FileLog_analyzeData($logdevice)` and generates `<name>.xplot`.
+The saved DEF is changed to the configuration name. Existing files are
+never overwritten. The old experimental direct gas plot is replaced;
+convert any old definitions before upgrading if that plot is still needed.
+The analyzer is not included in Xplot and must be installed separately.
+The optional FileLog UI patch adds the Create Xplot link; ordinary Xplot
+configuration-based devices do not require either extension.
+
+`Xplot::Generator::generate({title=>...,range=>'day',series=>[...]})`
+returns a configuration hash without FHEM access or file writes. Each
+series contains `name`, `type` (numeric or binary), and a complete Xplot
+`source` mapping. Binary series also need a map (in source or series).
+The first eight supported series are used, with individual alternating
+left/right axes, automatic numeric scaling, lines or steps, and navigation.
+Text and mixed series are skipped. Binary axes use -0.1..1.1.
+`Xplot::Config::write_config($name,$cfg)` validates the basic schema,
+serializes UTF-8 YAML and creates the file exclusively.
+
+FileLog maps are compiled into a restricted expression using the existing
+FileLog evaluation hook, before its numeric filter. Unknown values are
+skipped by FileLog, not returned as explicit gaps. A map cannot be combined
+with an existing legacy FileLog function. Mapped requests are not batched
+with ordinary numeric requests. The generated analyzer boundary regex is
+converted to a lookahead so no literal colon remains in the column spec.
+General colon-bearing regex syntax (e.g. scoped flags) is not supported by
+FileLog's colon-separated specification format.
+
+## V29fixed2
+
+Legend positions use the final frame geometry. The old `layout.legend_shiftx` and `layout.legend_shifty` remain fallback aliases; new keys take precedence independently. Interior legends reserve space for adjacent horizontal axis labels at reserve 1. Smaller reserve values may intentionally overlap. `contrib/` contains optional FileLog integration; install separately. Automatic generation uses all analyzed numeric/binary columns, groups numeric series with matching units, defaults to top inside legend, and rejects monthly plotrange.
+
+## V30
+
+New image, video, cylinder and pie objects; see V30.wiki and example_v30.xplot / example_media.xplot.
+
+### Dataset value references (V30fixed5)
+In data coordinates and functions, `$current{dataset}` refers to the value at the original X coordinate (exact match or `x_values: interpolate`). Missing matches produce gaps. In labels it remains the last value. Use `$lastval{dataset}` for the constant last numeric value in chronological X order. `$currval{dataset}` is a deprecated alias for `$lastval{dataset}`. See V30fixed5.wiki.

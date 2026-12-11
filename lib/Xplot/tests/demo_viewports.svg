@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="740" viewBox="0 0 850 740">
+<rect width="100%" height="100%" fill="white"/>
+<text x="425" y="25" font-family="sans-serif" font-size="17" text-anchor="middle">Zwei Viewports mit gemeinsamer X-Achse</text>
+<svg x="0" y="35" width="850" height="346.5" viewBox="0 0 850 346.5">
+<rect width="100%" height="100%" fill="none"/>
+<defs><clipPath id="plot-area-7570706572"><rect x="70" y="45" width="755" height="246.5"/></clipPath></defs>
+<text x="425" y="25" font-family="sans-serif" font-size="17" text-anchor="middle"></text>
+<line x1="70" y1="45" x2="70" y2="291.5" stroke="#e5e5e5"/>
+<line x1="258.75" y1="45" x2="258.75" y2="291.5" stroke="#e5e5e5"/>
+<line x1="447.5" y1="45" x2="447.5" y2="291.5" stroke="#e5e5e5"/>
+<line x1="636.25" y1="45" x2="636.25" y2="291.5" stroke="#e5e5e5"/>
+<line x1="825" y1="45" x2="825" y2="291.5" stroke="#e5e5e5"/>
+<line x1="70" y1="291.5" x2="825" y2="291.5" stroke="#e5e5e5"/>
+<line x1="70" y1="229.875" x2="825" y2="229.875" stroke="#e5e5e5"/>
+<line x1="70" y1="168.25" x2="825" y2="168.25" stroke="#e5e5e5"/>
+<line x1="70" y1="106.625" x2="825" y2="106.625" stroke="#e5e5e5"/>
+<line x1="70" y1="45" x2="825" y2="45" stroke="#e5e5e5"/>
+<rect x="70" y="45" width="755" height="246.5" fill="none" stroke="#444"/>
+<line x1="70" y1="45" x2="70" y2="291.5" stroke="#444"/>
+<line x1="70" y1="291.5" x2="66" y2="291.5" stroke="#444"/>
+<text x="61" y="291.5" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">12</text>
+<line x1="70" y1="229.875" x2="66" y2="229.875" stroke="#444"/>
+<text x="61" y="229.875" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">13</text>
+<line x1="70" y1="168.25" x2="66" y2="168.25" stroke="#444"/>
+<text x="61" y="168.25" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">14</text>
+<line x1="70" y1="106.625" x2="66" y2="106.625" stroke="#444"/>
+<text x="61" y="106.625" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">15</text>
+<line x1="70" y1="45" x2="66" y2="45" stroke="#444"/>
+<text x="61" y="45" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">16</text>
+<text transform="translate(35.8 168.25) rotate(-90)" text-anchor="middle" font-family="sans-serif" font-size="12">Temperatur (C)</text>
+<line x1="70" y1="291.5" x2="825" y2="291.5" stroke="#444"/>
+<line x1="70" y1="291.5" x2="70" y2="295.5" stroke="#444"/>
+<text x="70" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">0</text>
+<line x1="258.75" y1="291.5" x2="258.75" y2="295.5" stroke="#444"/>
+<text x="258.75" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">1</text>
+<line x1="447.5" y1="291.5" x2="447.5" y2="295.5" stroke="#444"/>
+<text x="447.5" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">2</text>
+<line x1="636.25" y1="291.5" x2="636.25" y2="295.5" stroke="#444"/>
+<text x="636.25" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">3</text>
+<line x1="825" y1="291.5" x2="825" y2="295.5" stroke="#444"/>
+<text x="825" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">4</text>
+<text x="447.5" y="335.5" text-anchor="middle" font-family="sans-serif" font-size="12">Stunden</text>
+<g clip-path="url(#plot-area-7570706572)">
+<path d="M70 291.5 L258.75 168.25 L447.5 229.875 L636.25 45 L825 106.625 " fill="none" stroke="red" stroke-width="2"/>
+</g></svg>
+<svg x="0" y="393.5" width="850" height="346.5" viewBox="0 0 850 346.5">
+<rect width="100%" height="100%" fill="none"/>
+<defs><clipPath id="plot-area-6c6f776572"><rect x="70" y="45" width="755" height="246.5"/></clipPath></defs>
+<text x="425" y="25" font-family="sans-serif" font-size="17" text-anchor="middle"></text>
+<line x1="70" y1="45" x2="70" y2="291.5" stroke="#e5e5e5"/>
+<line x1="258.75" y1="45" x2="258.75" y2="291.5" stroke="#e5e5e5"/>
+<line x1="447.5" y1="45" x2="447.5" y2="291.5" stroke="#e5e5e5"/>
+<line x1="636.25" y1="45" x2="636.25" y2="291.5" stroke="#e5e5e5"/>
+<line x1="825" y1="45" x2="825" y2="291.5" stroke="#e5e5e5"/>
+<line x1="70" y1="291.5" x2="825" y2="291.5" stroke="#e5e5e5"/>
+<line x1="70" y1="219" x2="825" y2="219" stroke="#e5e5e5"/>
+<line x1="70" y1="146.5" x2="825" y2="146.5" stroke="#e5e5e5"/>
+<line x1="70" y1="74" x2="825" y2="74" stroke="#e5e5e5"/>
+<rect x="70" y="45" width="755" height="246.5" fill="none" stroke="#444"/>
+<line x1="70" y1="45" x2="70" y2="291.5" stroke="#444"/>
+<line x1="70" y1="291.5" x2="66" y2="291.5" stroke="#444"/>
+<text x="61" y="291.5" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">55</text>
+<line x1="70" y1="219" x2="66" y2="219" stroke="#444"/>
+<text x="61" y="219" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">60</text>
+<line x1="70" y1="146.5" x2="66" y2="146.5" stroke="#444"/>
+<text x="61" y="146.5" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">65</text>
+<line x1="70" y1="74" x2="66" y2="74" stroke="#444"/>
+<text x="61" y="74" dy="0.35em" font-family="sans-serif" font-size="11" text-anchor="end">70</text>
+<text transform="translate(35.8 168.25) rotate(-90)" text-anchor="middle" font-family="sans-serif" font-size="12">Luftfeuchte (%)</text>
+<line x1="70" y1="291.5" x2="825" y2="291.5" stroke="#444"/>
+<line x1="70" y1="291.5" x2="70" y2="295.5" stroke="#444"/>
+<text x="70" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">0</text>
+<line x1="258.75" y1="291.5" x2="258.75" y2="295.5" stroke="#444"/>
+<text x="258.75" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">1</text>
+<line x1="447.5" y1="291.5" x2="447.5" y2="295.5" stroke="#444"/>
+<text x="447.5" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">2</text>
+<line x1="636.25" y1="291.5" x2="636.25" y2="295.5" stroke="#444"/>
+<text x="636.25" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">3</text>
+<line x1="825" y1="291.5" x2="825" y2="295.5" stroke="#444"/>
+<text x="825" y="311.5" font-family="sans-serif" font-size="11" text-anchor="middle">4</text>
+<text x="447.5" y="335.5" text-anchor="middle" font-family="sans-serif" font-size="12">Stunden</text>
+<g clip-path="url(#plot-area-6c6f776572)">
+<path d="M70 291.5 L258.75 190 L447.5 103 L636.25 248 L825 45 " fill="none" stroke="blue" stroke-width="2"/>
+</g></svg>
+</svg>

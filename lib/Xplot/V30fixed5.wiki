@@ -1,0 +1,20 @@
+== Variablen in Datenreihen-Ausdrücken (V30fixed5) ==
+{| class="wikitable"
+! Variable !! Koordinatenausdruck (x, y, function) !! Beschriftung
+|-
+| <code>$current{dataset}</code> || Wert zum ursprünglichen X-Wert des aktuellen Datenpunktes || Letzter Wert
+|-
+| <code>$lastval{dataset}</code> || Letzter numerischer Wert nach X sortiert, konstant || Letzter Wert
+|-
+| <code>$currval{dataset}</code> || Alias für lastval (deprecated) || Alias für lastval (deprecated)
+|}
+Für neue Konfigurationen lastval statt currval verwenden. Optional sind bei lastval Spalte und Präzision angebbar, z.B. <code>$lastval{dataset.y:1}</code>.
+
+<syntaxhighlight lang="yaml">
+y: y+$current{chargem}
+x_values: same
+</syntaxhighlight>
+
+Bei <code>x_values: same</code> (Default) ist eine exakte Übereinstimmung der X-Werte erforderlich. Bei <code>interpolate</code> wird linear interpoliert, ohne Extrapolation. Fehlende Werte ergeben eine Datenlücke. Die Zuordnung erfolgt vor einer etwaigen Transformation der X-Koordinate. current in Datenreihen-Ausdrücken verwendet die bisherige Dataset-Referenzsyntax des Ausdrucksparsers und die arithmetischen Operatoren +, -, *, / und Klammern; keine verschachtelten Text-Arithmetikfunktionen.
+
+Die berechneten Datenpunkte werden vor der Achsenskalierung erzeugt. Die Balkenverschiebung und das Verhalten beim Umschalten der Sichtbarkeit bleiben unverändert.

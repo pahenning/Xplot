@@ -1,0 +1,91 @@
+#-- Xplot V27 example: Electric vehicle comparison
+# Illustrative ratings (0-5), not measured vehicle data.
+# Rows: [rating, radial axis number]
+api_version: 1
+canvas:
+  width: 650
+  height: 600
+  title: 'Electric vehicle comparison'
+  frame: rect
+sources:
+  id7:
+    type: array
+    columns: [x, n]
+    rows:
+      - [5, 1]
+      - [5, 2]
+      - [4, 3]
+      - [5, 4]
+      - [2, 5]
+  id3:
+    type: array
+    columns: [x, n]
+    rows:
+      - [4, 1]
+      - [4, 2]
+      - [4, 3]
+      - [4, 4]
+      - [4, 5]
+  spring:
+    type: array
+    columns: [x, n]
+    rows:
+      - [2, 1]
+      - [1, 2]
+      - [5, 3]
+      - [2, 4]
+      - [5, 5]
+objects:
+  - type: spiderweb
+    dataset: id7
+    axes: 5
+    radius: 5
+    intervals: 5
+    axis_labels: [Range, Charging speed, Efficiency, Comfort, Affordability]
+    label: ID7
+    fill: true
+    style:
+      stroke: blue
+      width: 2
+      fill: blue
+      fill_opacity: 0.15
+  - type: spiderweb
+    dataset: id3
+    axes: 5
+    radius: 5
+    intervals: 5
+    axis_labels: [Range, Charging speed, Efficiency, Comfort, Affordability]
+    label: ID3
+    fill: true
+    style:
+      stroke: red
+      width: 2
+      fill: red
+      fill_opacity: 0.15
+  - type: spiderweb
+    dataset: spring
+    axes: 5
+    radius: 5
+    intervals: 5
+    axis_labels: [Range, Charging speed, Efficiency, Comfort, Affordability]
+    label: Spring
+    fill: true
+    style:
+      stroke: green
+      width: 2
+      fill: green
+      fill_opacity: 0.15
+  - type: point:diamond:4
+    x: 2.5
+    n: 1.5
+    style:
+      fill: red
+  - type: text
+    coordinates: relative
+    x: 0.1
+    y: 0.1
+    text: Example
+legend:
+  position: outside
+  side: left
+  symbols: true

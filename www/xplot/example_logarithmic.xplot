@@ -1,0 +1,310 @@
+# Xplot V26: linear and logarithmic axes
+api_version: 1
+canvas:
+  width: 1000
+  height: 1000
+  frame: rect
+sources:
+  linear:
+    type: array
+    columns: [x, y]
+    rows:
+      - [1, 1]
+      - [1.25, 1.25]
+      - [1.5, 1.5]
+      - [1.75, 1.75]
+      - [2, 2]
+      - [2.25, 2.25]
+      - [2.5, 2.5]
+      - [2.75, 2.75]
+      - [3, 3]
+      - [3.25, 3.25]
+      - [3.5, 3.5]
+      - [3.75, 3.75]
+      - [4, 4]
+      - [4.25, 4.25]
+      - [4.5, 4.5]
+      - [4.75, 4.75]
+      - [5, 5]
+      - [5.25, 5.25]
+      - [5.5, 5.5]
+      - [5.75, 5.75]
+      - [6, 6]
+      - [6.25, 6.25]
+      - [6.5, 6.5]
+      - [6.75, 6.75]
+      - [7, 7]
+      - [7.25, 7.25]
+      - [7.5, 7.5]
+      - [7.75, 7.75]
+      - [8, 8]
+      - [8.25, 8.25]
+      - [8.5, 8.5]
+      - [8.75, 8.75]
+      - [9, 9]
+      - [9.25, 9.25]
+      - [9.5, 9.5]
+      - [9.75, 9.75]
+      - [10, 10]
+  quadratic:
+    type: array
+    columns: [x, y]
+    rows:
+      - [1, 1]
+      - [1.25, 1.5625]
+      - [1.5, 2.25]
+      - [1.75, 3.0625]
+      - [2, 4]
+      - [2.25, 5.0625]
+      - [2.5, 6.25]
+      - [2.75, 7.5625]
+      - [3, 9]
+      - [3.25, 10.5625]
+      - [3.5, 12.25]
+      - [3.75, 14.0625]
+      - [4, 16]
+      - [4.25, 18.0625]
+      - [4.5, 20.25]
+      - [4.75, 22.5625]
+      - [5, 25]
+      - [5.25, 27.5625]
+      - [5.5, 30.25]
+      - [5.75, 33.0625]
+      - [6, 36]
+      - [6.25, 39.0625]
+      - [6.5, 42.25]
+      - [6.75, 45.5625]
+      - [7, 49]
+      - [7.25, 52.5625]
+      - [7.5, 56.25]
+      - [7.75, 60.0625]
+      - [8, 64]
+      - [8.25, 68.0625]
+      - [8.5, 72.25]
+      - [8.75, 76.5625]
+      - [9, 81]
+      - [9.25, 85.5625]
+      - [9.5, 90.25]
+      - [9.75, 95.0625]
+      - [10, 100]
+  sqrt:
+    type: array
+    columns: [x, y]
+    rows:
+      - [1, 1]
+      - [1.25, 1.118034]
+      - [1.5, 1.2247449]
+      - [1.75, 1.3228757]
+      - [2, 1.4142136]
+      - [2.25, 1.5]
+      - [2.5, 1.5811388]
+      - [2.75, 1.6583124]
+      - [3, 1.7320508]
+      - [3.25, 1.8027756]
+      - [3.5, 1.8708287]
+      - [3.75, 1.9364917]
+      - [4, 2]
+      - [4.25, 2.0615528]
+      - [4.5, 2.1213203]
+      - [4.75, 2.1794495]
+      - [5, 2.236068]
+      - [5.25, 2.2912878]
+      - [5.5, 2.3452079]
+      - [5.75, 2.3979158]
+      - [6, 2.4494897]
+      - [6.25, 2.5]
+      - [6.5, 2.5495098]
+      - [6.75, 2.5980762]
+      - [7, 2.6457513]
+      - [7.25, 2.6925824]
+      - [7.5, 2.7386128]
+      - [7.75, 2.7838822]
+      - [8, 2.8284271]
+      - [8.25, 2.8722813]
+      - [8.5, 2.9154759]
+      - [8.75, 2.9580399]
+      - [9, 3]
+      - [9.25, 3.0413813]
+      - [9.5, 3.082207]
+      - [9.75, 3.122499]
+      - [10, 3.1622777]
+axes:
+  xlin:
+    type: linear
+    position: bottom
+    label: 'x (linear)'
+    range:
+      min: 1
+      max: 10
+  xlog:
+    type: log
+    position: bottom
+    label: 'x (log)'
+    range:
+      min: 1
+      max: 10
+  ylin:
+    type: linear
+    position: left
+    label: 'y (linear)'
+    range:
+      min: 1
+      max: 100
+  ylog:
+    type: log
+    position: left
+    label: 'y (log)'
+    range:
+      min: 1
+      max: 100
+viewports:
+  linlin:
+    row: 0
+    column: 0
+    show_axes: [xlin, ylin]
+  linlog:
+    row: 0
+    column: 1
+    show_axes: [xlin, ylog]
+  loglin:
+    row: 1
+    column: 0
+    show_axes: [xlog, ylin]
+  loglog:
+    row: 1
+    column: 1
+    show_axes: [xlog, ylog]
+coordinates:
+  linlin:
+    type: cartesian
+    viewport: linlin
+    x_axis: xlin
+    y_axis: ylin
+  linlog:
+    type: cartesian
+    viewport: linlog
+    x_axis: xlin
+    y_axis: ylog
+  loglin:
+    type: cartesian
+    viewport: loglin
+    x_axis: xlog
+    y_axis: ylin
+  loglog:
+    type: cartesian
+    viewport: loglog
+    x_axis: xlog
+    y_axis: ylog
+objects:
+  - type: lines
+    dataset: linear
+    coordinates: linlin
+    x: x
+    y: y
+    label: 'y = x'
+    style:
+      stroke: blue
+      width: 2
+  - type: lines
+    dataset: quadratic
+    coordinates: linlin
+    x: x
+    y: y
+    label: 'y = x²'
+    style:
+      stroke: red
+      width: 2
+  - type: lines
+    dataset: sqrt
+    coordinates: linlin
+    x: x
+    y: y
+    label: 'y = √x'
+    style:
+      stroke: green
+      width: 2
+  - type: lines
+    dataset: linear
+    coordinates: linlog
+    x: x
+    y: y
+    label: 'y = x'
+    style:
+      stroke: blue
+      width: 2
+  - type: lines
+    dataset: quadratic
+    coordinates: linlog
+    x: x
+    y: y
+    label: 'y = x²'
+    style:
+      stroke: red
+      width: 2
+  - type: lines
+    dataset: sqrt
+    coordinates: linlog
+    x: x
+    y: y
+    label: 'y = √x'
+    style:
+      stroke: green
+      width: 2
+  - type: lines
+    dataset: linear
+    coordinates: loglin
+    x: x
+    y: y
+    label: 'y = x'
+    style:
+      stroke: blue
+      width: 2
+  - type: lines
+    dataset: quadratic
+    coordinates: loglin
+    x: x
+    y: y
+    label: 'y = x²'
+    style:
+      stroke: red
+      width: 2
+  - type: lines
+    dataset: sqrt
+    coordinates: loglin
+    x: x
+    y: y
+    label: 'y = √x'
+    style:
+      stroke: green
+      width: 2
+  - type: lines
+    dataset: linear
+    coordinates: loglog
+    x: x
+    y: y
+    label: 'y = x'
+    style:
+      stroke: blue
+      width: 2
+  - type: lines
+    dataset: quadratic
+    coordinates: loglog
+    x: x
+    y: y
+    label: 'y = x²'
+    style:
+      stroke: red
+      width: 2
+  - type: lines
+    dataset: sqrt
+    coordinates: loglog
+    x: x
+    y: y
+    label: 'y = √x'
+    style:
+      stroke: green
+      width: 2
+legend:
+  position: none
+grid:
+  subticks: true

@@ -1,0 +1,60 @@
+== HTTP-Schnittstelle von Xplot (Version 28) ==
+Die HTTP-Schnittstelle ermöglicht die Verwendung von Xplot außerhalb von FHEMWEB. Die vollständige Grafikdefinition verbleibt in der <code>.xplot</code>-Datei. HTTP-Anfragen ändern keine Geräteattribute oder Konfigurationsdateien.
+
+=== Endpunkt ===
+<syntaxhighlight lang="text">
+GET /fhem/Xplot_render?dev=ID7m
+</syntaxhighlight>
+Der Präfix <code>/fhem</code> entspricht dem webname der FHEMWEB-Instanz. Der Endpunkt ist lesend und verwendet die Authentifizierung und Autorisierung von FHEMWEB. In der geprüften FHEMWEB-Version ist für reine Erweiterungsaufrufe ohne FHEM-Kommando kein CSRF-Token erforderlich.
+
+{| class="wikitable"
+! Parameter !! Bedeutung
+|-
+| dev || Name eines definierten Xplot-Devices (Pflicht)
+|-
+| format || svg (Default), png oder json
+|-
+| width, height || Temporäre Canvas-Abmessungen in Pixeln (1–4096); bei nur einer Angabe bleibt das Seitenverhältnis erhalten. Das Layout wird neu berechnet.
+|-
+| device_link || 0 (Default) oder 1: Link zur FHEM-Detailseite
+|-
+| range || Erlaubte Navigationsstufe aus der Xplot-Datei
+|-
+| offset || Ganzzahliger Offset, Default 0, Betrag maximal 9999; nur zusammen mit range
+|-
+| now || Unix-Zeitstempel als Navigationsanker, Default aktuelle Zeit; nur zusammen mit range, nicht in der Zukunft
+|}
+
+=== Navigation ===
+<syntaxhighlight lang="yaml">
+navigation:
+  enabled: true
+  group: main
+  levels: [day, week, month, year]
+</syntaxhighlight>
+Der bisherige Schlüssel <code>zoom_levels</code> bleibt gültig. Ohne aktivierte Navigation sind range, offset und now unzulässig. Nur definierte Stufen sind erlaubt. Bei mehreren Zeitachsen werden beim öffentlichen Endpunkt die Achsen und Logquellen mit dem initialen Navigationsbereich angepasst; andere Bereiche bleiben unverändert (der Zeitanker gilt für die Anfrage insgesamt). Freier Zoom mit from/to und externe Theme-Overrides sind nicht Bestandteil von V28.
+<syntaxhighlight lang="text">
+/fhem/Xplot_render?dev=ID7m&range=month&offset=-1
+/fhem/Xplot_render?dev=ID7m&range=6%20hours&offset=0
+</syntaxhighlight>
+Die zweite Anfrage setzt voraus, dass 6 hours in den erlaubten Stufen enthalten ist.
+
+=== Ausgabe ===
+{| class="wikitable"
+! Format !! MIME-Type !! Inhalt
+|-
+| svg || image/svg+xml || SVG-Dokument
+|-
+| png || image/png || Binäre PNG-Daten; benötigt XML::LibXML und Image::LibRSVG
+|-
+| json || application/json || success, output.format, output.content (SVG), canvas_size, navigation, warnings
+|}
+Fehler werden als JSON mit <code>success: 0</code> und <code>error.message</code> zurückgegeben. FHEMWEB kann dabei HTTP 200 liefern; JSON-Clients müssen success prüfen.
+
+=== Einbettung ===
+<syntaxhighlight lang="html">
+<img src="/fhem/Xplot_render?dev=ID7m&amp;format=svg" alt="Xplot">
+<script type="module" src="/fhem/xplot/xplot.js"></script>
+<xplot-view device="ID7m" base="/fhem"></xplot-view>
+</syntaxhighlight>
+Die Web Component liest die Navigationskonfiguration aus der JSON-Antwort. Komponenten mit gleicher Basis und Navigationsgruppe teilen ihren Navigationszustand. Die Methode <code>refresh()</code> kann von einem Frontend bei Reading-Änderungen aufgerufen werden. Die Testseite liegt unter <code>/fhem/xplot/xplot_v28_test.html</code>. Same-Origin oder ein Reverse Proxy ist vorgesehen; keine zusätzliche CORS-Freigabe durch Xplot. Die bisherigen FHEMWEB-Endpunkte bleiben erhalten. Der neue Endpunkt arbeitet zunächst synchron, auch bei DbLog.

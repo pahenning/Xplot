@@ -1,0 +1,106 @@
+# Global Xplot themes. All color values must be hexadecimal RGB.
+themes:
+  default:
+    plot_background: '#FFFFE7'
+    foreground: '#333333'
+    grid: '#dddddd'
+    frame: '#888888'
+    colors:
+      red: '#CC0000' # l0
+      green: '#008000' # l1
+      blue: '#0000CC' # l2
+      magenta: '#CC00CC' # l3
+      brown: '#A52A2A' # l4
+      black: '#000000' # l5
+      olive: '#808000' # l6
+      gray: '#808080' # l7
+      yellow: '#FFFF00' # l8
+      purple: '#8844aa'
+      orange: '#ff9900'
+      # Fill colors
+      redfill: '#D94040'
+      greenfill: '#40A040'
+      bluefill: '#4040D9'
+      magentafill: '#D940D9'
+      brownfill: '#BC5F5F'
+      blackfill: '#404040'
+      olivefill: '#A0A040'
+      grayfill: '#A0A0A0'
+      yellowfill: '#FFFF40'
+      purplefill: '#A673BF'
+      orangefill: '#FFB340'
+      # Application colors
+      solar: '#f5a623'
+      grid: '#d0021b'
+      battery: '#417505'
+      gas: '#7b61a8'
+      water: '#4a90e2'
+  light:
+    foreground: '#333333'
+    grid: '#dddddd'
+    frame: '#888888'
+    colors:
+      red: '#cc4400'
+      green: '#339966'
+      blue: '#0088cc'
+      magenta: '#CC00CC'
+      brown: '#A52A2A'
+      black: '#000000'
+      olive: '#808000'
+      gray: '#888888'
+      yellow: '#FFFF00'
+      purple: '#8844aa'
+      orange: '#ff9900'
+      # Fill colors
+      redfill: '#D97340'
+      greenfill: '#66B38C'
+      bluefill: '#40A6D9'
+      magentafill: '#D940D9'
+      brownfill: '#BC5F5F'
+      blackfill: '#404040'
+      olivefill: '#A0A040'
+      grayfill: '#A6A6A6'
+      yellowfill: '#FFFF40'
+      purplefill: '#A673BF'
+      orangefill: '#FFB340'
+      # Application colors
+      solar: '#f5a623'
+      grid: '#d0021b'
+      battery: '#417505'
+      gas: '#7b61a8'
+      water: '#4a90e2'
+  dark:
+    background: '#202124'
+    foreground: '#eeeeee'
+    grid: '#444444'
+    frame: '#aaaaaa'
+    colors:
+      red: '#ef5350'
+      green: '#81c784'
+      blue: '#64b5f6'
+      magenta: '#e573e5'
+      brown: '#bc8a70'
+      black: '#000000'
+      olive: '#b5b55a'
+      gray: '#b0bec5'
+      yellow: '#ffff66'
+      purple: '#ba68c8'
+      orange: '#ffb74d'
+      # Fill colors
+      redfill: '#F37E7C'
+      greenfill: '#A1D5A3'
+      bluefill: '#8BC8F8'
+      magentafill: '#EC96EC'
+      brownfill: '#CDA794'
+      blackfill: '#404040'
+      olivefill: '#C8C883'
+      grayfill: '#C4CED4'
+      yellowfill: '#FFFF8C'
+      purplefill: '#CB8ED6'
+      orangefill: '#FFC97A'
+      # Application colors
+      solar: '#ffca28'
+      grid: '#ef5350'
+      battery: '#81c784'
+      gas: '#ba68c8'
+      water: '#64b5f6'

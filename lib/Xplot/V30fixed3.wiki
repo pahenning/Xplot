@@ -1,0 +1,26 @@
+== Achsengrenzen und Achsenkopplung ==
+<code>$axismin{axis}</code> und <code>$axismax{axis}</code> liefern die berechneten numerischen Achsengrenzen nach Autoskalierung und Offset. Zeitachsen liefern Unix-Zeitstempel. Pixel-Padding verändert die geometrische Abbildung, nicht diese Werte. Die Variablen dürfen nicht auf die Skalierung zurückwirken; bei entsprechenden Objekten <code>autoscale: false</code> setzen.
+<syntaxhighlight lang="yaml">
+axes:
+  y:
+    position: left
+    range: auto
+  y2:
+    position: right
+    range:
+      axis: y
+</syntaxhighlight>
+<code>range.axis</code> übernimmt den berechneten Bereich einer gleichartigen Achse. Verkettung ist zulässig, Zyklen und gleichzeitige min/max/offset-Angaben nicht. <code>position: both</code> zeichnet dieselbe Achse auf beiden Seiten.
+== Typografie ==
+<syntaxhighlight lang="yaml">
+canvas:
+  style:
+    text_fill: black
+styles:
+  text:
+    text_fill: red
+    font_size: 14
+</syntaxhighlight>
+Objekttypspezifische Vorgaben unter <code>styles</code> werden durch lokale Objektstile überschrieben. Globale Typografie gilt für Titel, Achsen, Legende und Objekte; Segmentstile überschreiben Objektstile.
+== Layout ==
+Kartesische Plots reservieren zusätzlich Platz für Titel, Rahmenradius und obere Achsen. Explizite Randangaben bleiben maßgeblich. Der Titel wird nach den Plotobjekten gezeichnet.

@@ -1,0 +1,36 @@
+api_version: 1
+canvas:
+  width: 600
+  height: 400
+  title: 'Annotations'
+axes:
+  x:
+    type: linear
+    range:
+      min: 0
+      max: 20
+  y:
+    type: linear
+    range:
+      min: 0
+      max: 10
+coordinates:
+  main:
+    x_axis: x
+    y_axis: y
+objects:
+  - type: point:diamond:4
+    x: 12.5
+    y: 4.5
+    style:
+      stroke: red
+      fill: red
+  - type: text
+    x: 12.5
+    y: 4.5
+    text: Maximum
+    anchor: bottom-center
+    rotate: -20
+    style:
+      font_size: 14
+      fill: red
