@@ -9,7 +9,6 @@ Die Dokumentation findet sich im FHEM-Wiki (https://wiki.fhem.de/wiki/Kategorie:
 Zum Einstieg empfohlen
 
 Erste Schritte mit Xplot https://wiki.fhem.de/wiki/Erste_Schritte_mit_Xplot
-
 Konfigurationsbeispiel Gasverbrauch monatlich https://wiki.fhem.de/wiki/Konfigurationsbeispiel_Gasverbrauch_monatlich
 
 Die genaue Beschreibung der Konfigurationsdateien findet sich im Artikel Xplot-Konfiguration, https://wiki.fhem.de/wiki/Xplot-Konfiguration wobei diverse Sektionen der Übersichtlichkeit halber in weitere eigene Artikel ausgelagert wurden. 
@@ -19,13 +18,15 @@ Voraussetzung: Perl-Modul YAML::Tiny installieren (Debian/Ubuntu):
   
   sudo apt install libyaml-tiny-perl
 
-Um Xplot manuell zu installieren, bitte in der FHEM-Kommandozeile eingeben
+Danach das Archiv xplot_vXX.zip auspacken und Eigentümer der Xplot-Dateien setzen (FHEM-Dienstkonto üblicherweise `fhem`, Gruppe `dialout`):
 
-  update all https://raw.githubusercontent.com/pahenning/Xplot/main/controls_xplot.txt
-
-Damit Xplot bei allen regulären Updates automatisch mit berücksichtigt wird, stattdessen eingeben
-
-    update add https://raw.githubusercontent.com/pahenning/Xplot/main/controls_xplot.txt
+  cd /opt/fhem
+    
+  sudo unzip -o /pfad/zur/xplot_vXX.zip
+  
+  sudo chown fhem:dialout FHEM/98_Xplot.pm
+  
+  sudo chown -R fhem:dialout lib/Xplot www/xplot
 
 Wichtig:
 1. FHEM muss nach einem Update oder einer Neuinstallation neu gestartet werden, weil die Perl-Codes der Plot-Engine sonst nicht gelesen werden.
