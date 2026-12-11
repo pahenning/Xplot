@@ -1,0 +1,3 @@
+2026-12-11
+  Xplot V30fixed5: Initial public release.
+  Added FHEM update support and automatic generation of controls_xplot.txt.
