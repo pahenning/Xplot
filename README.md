@@ -15,14 +15,16 @@ Die genaue Beschreibung der Konfigurationsdateien findet sich im Artikel Xplot-K
 
 ## Installation
 Voraussetzung: Perl-Modul YAML::Tiny installieren (Debian/Ubuntu):
-
   sudo apt install libyaml-tiny-perl
 
 Danach das Archiv xplot_vXX.zip auspacken und Eigentümer der Xplot-Dateien setzen (FHEM-Dienstkonto üblicherweise `fhem`, Gruppe `dialout`):
 
   cd /opt/fhem
+    
   sudo unzip -o /pfad/zur/xplot_vXX.zip
+  
   sudo chown fhem:dialout FHEM/98_Xplot.pm
+  
   sudo chown -R fhem:dialout lib/Xplot www/xplot
 
 Wichtig:
