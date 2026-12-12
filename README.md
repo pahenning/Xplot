@@ -1,5 +1,7 @@
 # Xplot
 
+Entwicklungsstand **V30fixed6** · [Änderungen und Farbkonfiguration](lib/Xplot/README.md#v30fixed6)
+
 Xplot ist ein 2026 neu entstandenes System zum Erzeugen von Plots mit FHEM.
 
 Es handelt sich hierbei um ein KI-Projekt in Zusammenarbeit mit dem LLM ChatGPT, das Ergebnis wurde einer vollständigen menschlichen Code-Überprüfung unterzogen und extensiv getestet.
@@ -63,3 +65,28 @@ Mehrere Xplot-Devices können eine gemeinsame .xplot-Datei als template verwende
 | `main` | Automatisch erzeugte FHEM-Produktivdistribution aus develop-released; keine manuellen Merges. |
 
 Die FHEM-Update-URLs bleiben unverändert: `main/controls_xplot.txt` für Produktivsysteme und `develop-dist/controls_xplot.txt` für Testsysteme.
+
+## Regressionstests
+
+GitHub Actions führt [die Tests](.github/workflows/regression.yml) bei jedem
+Push auf `develop` und bei Pull Requests mit Ziel `develop` aus. Lokal im
+Repository-Stamm unter Ubuntu 24.04 oder Debian gelten dieselben Schritte.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends perl libyaml-tiny-perl libxml-libxml-perl
+bash tools/test.sh
+```
+
+Der Testlauf benötigt Bash und eine vollständige Perl-Installation mit
+`prove` (Test::Harness), Test::More und den Perl-Standardmodulen. YAML::Tiny
+liest die Konfiguration. XML::LibXML aktiviert auch die sechs optionalen
+XML-Prüfungen. Die Paketverwaltung installiert die benötigten Systembibliotheken
+einschließlich libxml2. FHEM und Image::LibRSVG sind für diese Tests nicht
+erforderlich. Die PNG-Tests simulieren die Konvertierung.
+
+Das Skript setzt die Zeitzone auf UTC und führt alle `lib/Xplot/tests/test*.pl`
+aus. Stand V30fixed6 sind dies 38 TAP-Skripte mit 697 Prüfungen einschließlich
+110 Prüfungen in `test_v30fixed6.pl`. Anschließend laufen `test_bridge.pl`
+und `test_filelog_adapter.pl` direkt mit Perl. Beide melden Fehler über den
+Exitcode. Erst der Exitcode 0 des gesamten Skripts bestätigt den Erfolg.

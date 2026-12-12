@@ -63,6 +63,18 @@ sub prepare {
   my $o={%$orig}; push @objects,$o;
   if (exists $o->{order}) {die 'Invalid order' unless ref($o->{order}) eq 'HASH';for my $k (keys %{$o->{order}}) {die 'Invalid order value' unless $k =~ /\A(?:draw|legend)\z/ && defined($o->{order}{$k}) && $o->{order}{$k}=~/\A[+-]?\d+\z/}}
   my $type=$o->{type}//'';
+  if ($type =~ /^(?:point(?::.*)?|text)$/) {
+   if (defined $o->{coordinates}) {
+    delete $o->{n}; # Explicit Cartesian or relative coordinates win.
+   } elsif (!defined $o->{n}) {
+    my $vp=$o->{viewport}//(exists($coords->{main}) ? $coords->{main}{viewport} : undef)//'main';
+    my @names=sort grep { ($coords->{$_}{viewport}//'main') eq $vp } keys %$coords;
+    if (!defined($req->{coordinates}) && !keys %{$req->{axes}//{}}) {
+     @names=();
+    }
+    $o->{coordinates}=(grep {$_ eq 'main'} @names) ? 'main' : ($names[0]//'relative');
+   }
+  }
   my $co=$coords->{$o->{coordinates}//'main'}//{};
   for my $pair ([ $co->{x_axis}//'x', qw(x1 x2 fill_from fill_to), ($type =~ /^(?:point(?::.*)?|text)$/ ? ("x") : ()) ],[$co->{y_axis}//'y',qw(y1 y2), ($type =~ /^(?:point(?::.*)?|text)$/ ? ("y") : ())]) {
    my ($axis,@fields)=@$pair;
