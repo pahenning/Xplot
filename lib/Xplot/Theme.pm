@@ -14,6 +14,8 @@ package Xplot::Theme;
 use strict;
 use warnings;
 use YAML::Tiny ();
+use Time::HiRes ();
+use Storable qw(dclone);
 use Encode qw(decode FB_CROAK);
 use File::Basename qw(dirname);
 
@@ -21,10 +23,19 @@ our $FILE = dirname(__FILE__) . '/themes.yaml';
 
 #-----------------------------------------------
 # Load theme definitions
-sub load {
-  my $preferred = '/opt/fhem/www/xplot/themes.yaml';
-  my $file = -f $preferred ? $preferred : $FILE;
-  open my $fh, '<:raw', $file or die "Cannot open theme file $FILE: $!";
+our $PREFERRED = '/opt/fhem/www/xplot/themes.yaml';
+my ($signature,$cached);
+my %resolved;
+
+sub load { return dclone(_themes()) }
+
+sub _themes {
+  my $file = -f $PREFERRED ? $PREFERRED : $FILE;
+  my @stat = Time::HiRes::stat($file);
+  die "Cannot stat theme file $file: $!" unless @stat;
+  my $key = join "\0", $file, @stat[0,1,7,9,10];
+  return $cached if defined($signature) && $signature eq $key;
+  open my $fh, '<:raw', $file or die "Cannot open theme file $file: $!";
   local $/;
   my $raw = <$fh>;
   close $fh;
@@ -32,6 +43,8 @@ sub load {
   die "Invalid theme YAML: ".($YAML::Tiny::errstr // 'unknown error') unless $docs && @$docs == 1;
   my $themes = $docs->[0]{themes};
   die 'Theme file must contain a themes mapping' unless ref($themes) eq 'HASH';
+  %resolved=();
+  ($signature,$cached)=($key,$themes);
   return $themes;
 }
 
@@ -48,16 +61,59 @@ sub _rgb {
 # Resolve a theme color
 sub resolve {
   my ($theme, $name, $palette) = @_;
-  die 'Color must be a scalar' unless defined($name) && !ref($name);
-  return _rgb($name, 'explicit color') if $name =~ /\A#/;
-  # Backward compatibility with pre-theme canvas backgrounds.
-  return $name if $name =~ /\A(?:white|black|none|transparent)\z/;
-  die "Unknown color '$name' in theme '$theme'"
-    unless ref($palette) eq 'HASH' && exists $palette->{$name};
-  return _rgb($palette->{$name}, "theme '$theme' color '$name'");
+  my %seen;
+  my @path;
+  while (1) {
+    die "Color must be a scalar in theme '$theme'" unless defined($name) && !ref($name);
+    return _rgb($name, 'explicit color') if $name =~ /\A#/;
+    return $name if $name =~ /\A(?:none|transparent)\z/;
+    return $name if $name =~ /\A(?:white|black)\z/ && !exists $palette->{$name};
+    push @path,$name;
+    my $path=join(' -> ',@path);
+    die "Circular color reference in theme '$theme': $path" if $seen{$name}++;
+    die "Unknown color '$name' in theme '$theme': $path"
+      unless ref($palette) eq 'HASH' && exists $palette->{$name};
+    $name=$palette->{$name};
+  }
+}
+
+sub _fill {
+  my ($theme,$name,$fill)=@_;
+  my $gradients=$theme->{gradients}//{};
+  $fill=$gradients->{$fill} if !ref($fill) && exists $gradients->{$fill};
+  return resolve($name,$fill,$theme->{colors}) unless ref($fill) eq 'HASH';
+  require Xplot::Config;
+  my $stops=Xplot::Config::parse_flow($fill->{stops},'gradient stops');
+  die 'Invalid gradient stops: expected at least two stop lists'
+    unless ref($stops) eq 'ARRAY' && @$stops>=2;
+  my @resolved;
+  for my $stop (@$stops) {
+    die 'Invalid gradient stop: expected [position, color, optional opacity]'
+      unless ref($stop) eq 'ARRAY' && @$stop>=2 && @$stop<=3 && !grep { !defined || ref } @$stop;
+    push @resolved,[$stop->[0],resolve($name,$stop->[1],$theme->{colors}),@$stop[2..$#$stop]];
+  }
+  return {%$fill,stops=>\@resolved};
 }
 
 #-----------------------------------------------
+# Validate aliases once per selected theme and file revision.
+sub _resolved_theme {
+  my ($name)=@_;
+  my $themes = _themes();
+  return $resolved{$name} if exists $resolved{$name};
+  die "Unknown Xplot theme '$name'" unless exists $themes->{$name};
+  my $theme = $themes->{$name};
+  die "Invalid Xplot theme '$name'" unless ref($theme) eq 'HASH' && ref($theme->{colors}) eq 'HASH';
+  $theme={%$theme,colors=>{%{$theme->{colors}}}};
+  for my $color (sort keys %{$theme->{colors}}) {
+    $theme->{colors}{$color}=resolve($name,$color,$theme->{colors});
+  }
+  for my $key (qw(foreground grid frame)) {
+    resolve($name,$theme->{$key},$theme->{colors});
+  }
+  return $resolved{$name}=$theme;
+}
+
 # Apply theme defaults
 sub apply {
   my ($request) = @_;
@@ -66,13 +122,7 @@ sub apply {
   die 'Canvas must be a hash' unless ref($canvas) eq 'HASH';
   my $name = $canvas->{theme} // 'default';
   die 'Invalid theme name' unless !ref($name) && $name =~ /\A[A-Za-z0-9_-]+\z/;
-  my $themes = load();
-  die "Unknown Xplot theme '$name'" unless exists $themes->{$name};
-  my $theme = $themes->{$name};
-  die "Invalid Xplot theme '$name'" unless ref($theme) eq 'HASH' && ref($theme->{colors}) eq 'HASH';
-  for my $key (qw(foreground grid frame)) {
-    _rgb($theme->{$key}, "theme '$name' $key");
-  }
+  my $theme = _resolved_theme($name);
   my %canvas = (%$canvas);
   require Xplot::Typography;
   my $resolve_text=sub {my $s=shift;return unless ref($s) eq 'HASH';for my $k (qw(text_fill text_fill_outside)) {$s->{$k}=resolve($name,$s->{$k},$theme->{colors}) if defined $s->{$k};}};
@@ -96,13 +146,23 @@ sub apply {
     if (exists $object->{style}) {
       die 'Invalid object style' unless ref($object->{style}) eq 'HASH';
       my %style = %{$object->{style}};
-      if (exists $style{fill}) {my $g=$style{fill};$g=$theme->{gradients}{$g} if !ref($g) && exists($theme->{gradients}{$g}); if (ref($g) eq 'HASH') { require Xplot::Config; my $st=Xplot::Config::parse_flow($g->{stops},'gradient stops'); die 'Invalid gradient stops: expected at least two stop lists' unless ref($st) eq 'ARRAY' && @$st>=2; for (@$st) {die 'Invalid gradient stop: expected [position, color, optional opacity]' unless ref($_) eq 'ARRAY' && @$_>=2 && @$_<=3 && !grep { !defined($_) || ref($_) } @$_;} $g={%$g,stops=>$st}; $style{fill}={%$g,stops=>[map {[$_->[0],resolve($name,$_->[1],$theme->{colors}),@$_[2..$#$_]]} @{$g->{stops}}]}; } else {$style{fill}=resolve($name,$g,$theme->{colors});}}
+      $style{fill}=_fill($theme,$name,$style{fill}) if exists $style{fill};
       $style{stroke} = resolve($name, $style{stroke}, $theme->{colors}) if exists $style{stroke};
       $resolve_text->(\%style);$copy{style} = \%style;
     }
     if (($object->{type}//'') =~ /^(cylinder|pie)$/) {
       $copy{empty_fill}=resolve($name,$copy{empty_fill},$theme->{colors}) if defined $copy{empty_fill};
-      if (ref($copy{segments}) eq 'ARRAY') { $copy{segments}=[map {my %p=%$_; my $fill=$p{style}{fill}//$p{fill}//$p{color}; if(defined $fill){my $r=apply({canvas=>{theme=>$name},objects=>[{style=>{fill=>$fill}}]});$p{style}={%{$p{style}//{}},fill=>$r->{objects}[0]{style}{fill}};} $resolve_text->($p{style});\%p} @{$copy{segments}}]; }
+      if (ref($copy{segments}) eq 'ARRAY') {
+        $copy{segments}=[map {
+          my %segment=%$_;
+          my %style=%{$segment{style}//{}};
+          my $fill=$style{fill}//$segment{fill}//$segment{color};
+          $style{fill}=_fill($theme,$name,$fill) if defined $fill;
+          $resolve_text->(\%style);
+          $segment{style}=\%style if %style;
+          \%segment
+        } @{$copy{segments}}];
+      }
     }
     push @objects, \%copy;
   }

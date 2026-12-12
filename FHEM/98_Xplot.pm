@@ -350,7 +350,7 @@ sub Xplot_FW_detail {
     }
   }
   my $base=Xplot::SVG::esc($FW_ME//'/fhem');
-  my $script='<script src="'.$base.'/xplot/navigation.js?v=30fixed4" defer="defer"></script>';
+  my $script='<script src="'.$base.'/xplot/navigation.js?v=30fixed6" defer="defer"></script>';
   return $script.'<div class="xplot" data-xplot-device="'.Xplot::SVG::esc($name).
     '" data-xplot-base="'.$base.'" style="max-width:100%;min-height:40px" aria-busy="true">Loading plot...</div>';
 }

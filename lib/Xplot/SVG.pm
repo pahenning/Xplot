@@ -55,7 +55,23 @@ sub attr {
  my $dash=$s->{dash}//'solid'; my %d=(solid=>'',dashed=>'6 4',dotted=>'2 4',longdash=>'12 5',shortdash=>'3 3',dashdot=>'8 3 2 3',longdashdot=>'12 4 2 4',dashdotdot=>'8 3 2 3 2 3'); die 'Invalid dash' unless exists $d{$dash};
  return ('stroke="'.esc($color).'" stroke-width="'.fmt($width).'"'.($d{$dash}?' stroke-dasharray="'.$d{$dash}.'"':''),$color);
 }
-# Boundary between consecutive samples, shared by steps and interval bars.
+sub _bar_spans {
+   my ($rows,$ix,$sx,$log)=@_;
+   my %bar_span;
+   my %seen;
+   my @xs=sort {$a <=> $b} grep {
+    is_num($_) && (!$log || $_>0) && !$seen{0+$_}++
+   } map {$_->[$ix]} grep {ref($_) eq 'ARRAY'} @$rows;
+   my @px=map {$sx->($_)} @xs;
+   for my $i (0..$#xs) {
+    my $prev=$i ? $px[$i]-$px[$i-1] : undef;
+    my $next=$i<$#xs ? $px[$i+1]-$px[$i] : undef;
+    $bar_span{0+$xs[$i]}=[$prev//$next//5,$next//$prev//5];
+   }
+   return %bar_span;
+}
+
+# Boundary between consecutive step samples.
 #-----------------------------------------------
 # Determine a bar interval boundary
 sub interval_boundary {
@@ -209,7 +225,10 @@ sub render {
  my $innerbg=esc($req->{canvas}{plot_background}//'none');
  my @out=('<?xml version="1.0" encoding="UTF-8"?>','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'.fmt($w).'" height="'.fmt($h).'" viewBox="0 0 '.fmt($w).' '.fmt($h).'">','<rect width="100%" height="100%" fill="'.esc($req->{canvas}{background}//'none').'"/>','<defs><clipPath id="'.esc($clip_id).'"><rect x="'.fmt($left).'" y="'.fmt($top).'" width="'.fmt($pw).'" height="'.fmt($ph).'"'.$corner.'/></clipPath></defs>');
  my $cs=$req->{canvas}{style};my $ts=Xplot::Typography::merge($cs,$req->{canvas}{title_style});my $fs=Xplot::Typography::size($ts,17);my $ty=$fs*1.4;
- if (!@xnames && !@ynames) {my $upper;for my $o (@{$req->{objects}}){next unless ($o->{type}//'') =~ /^(cylinder|pie|image|video)$/ && ($o->{coordinates}//'relative') eq 'relative';my ($ow,$oh)=object_dimensions($o,$pw,$ph);my (undef,$cy)=Xplot::Typography::anchor($o,$left+$pw*$o->{x},$top+$ph*(1-$o->{y}),$ow,$oh);my $u=$cy-$oh/2;if($o->{type} eq 'cylinder' && ref($o->{segments}) eq 'ARRAY' && ($o->{orientation}//'vertical') eq 'horizontal'){for my $p (@{$o->{segments}}){next unless defined $p->{text};my $ss=Xplot::Typography::merge($o->{style},$p->{style});my $sum=0;$sum+=$_->{z} for @{$o->{segments}};my $span=$sum?$ow*$p->{z}/$sum:0;if(Xplot::Typography::width($ss,$p->{text},12)+4>$span || ($p->{text_position}//$o->{text_position}//'auto') =~ /^(top|outside)$/){my $v=$cy-$oh/2-Xplot::Typography::size($ss,12)*1.3-3;$u=$v if $v<$u;}}}$upper=$u if !defined($upper)||$u<$upper;} $ty=$upper-$fs*.5 if defined($upper) && $upper-$fs*.5>$fs;}
+ if (!@xnames && !@ynames) {my $upper;for my $o (@{$req->{objects}}){next unless ($o->{type}//'') =~ /^(cylinder|pie|image|video)$/ && ($o->{coordinates}//'relative') eq 'relative';my ($ow,$oh)=object_dimensions($o,$pw,$ph);my (undef,$cy)=Xplot::Typography::anchor($o,$left+$pw*$o->{x},$top+$ph*(1-$o->{y}),$ow,$oh);my $u=$cy-$oh/2;if($o->{type} eq 'cylinder' && ref($o->{segments}) eq 'ARRAY' && ($o->{orientation}//'vertical') eq 'horizontal'){for my $p (@{$o->{segments}}){next unless defined $p->{text};my $ss=Xplot::Typography::merge($o->{style},$p->{style});my $sum=0;$sum+=$_->{z} for @{$o->{segments}};my $span=$sum?$ow*$p->{z}/$sum:0;if(Xplot::Typography::width($ss,$p->{text},12)+4>$span || ($p->{text_position}//$o->{text_position}//'auto') =~ /^(top|outside)$/){my $v=$cy-$oh/2-Xplot::Typography::size($ss,12)*1.3-3;$u=$v if $v<$u;}}}
+  $u-=Xplot::Typography::size($o->{style}//{},12)+4
+    if $o->{type} =~ /^(pie|cylinder)$/ && length($o->{title}//'');
+  $upper=$u if !defined($upper)||$u<$upper;} $ty=$upper-$fs*.5 if defined($upper) && $upper-$fs*.5>$fs;}
 
  push @out,'<rect x="'.fmt($fb->{x}).'" y="'.fmt($fb->{y}-$radius).'" width="'.fmt($fb->{width}).'" height="'.fmt($fb->{height}+2*$radius).'"'.$corner.' fill="'.$innerbg.'"/>';
  push @out,(!@xnames && !@ynames ? '<g>' : '<g clip-path="url(#'.$clip_id.')">');
@@ -362,6 +381,11 @@ sub render {
    $series={id=>$object_id{$o},label=>$o->{label}//$o->{dataset},axis=>$xa,type=>$axes->{$xa}{type}//'linear',range=>$xr,box=>$padded_box->($xa,'x'),points=>[]};
    push @{$panel->{series}},$series;
   }
+  # Keep X neighbours even when a missing shift or Y splits the visible series.
+  my %bar_span;
+  if ($type eq 'bars' && !is_num($o->{width}//$o->{bar_width}//'auto')) {
+   %bar_span=_bar_spans($d->{rows},$ix,$sx,($axes->{$c->{x_axis}//'x'}{type}//'') eq 'log');
+  }
   for my $r (@{$d->{rows}}) {
    if (ref($r) ne 'ARRAY' || !is_num($r->[$ix]) || !is_num($r->[$iy]) || (($axes->{$c->{x_axis}//'x'}{type}//'') eq 'log' && $r->[$ix]<=0) || (($axes->{$c->{y_axis}//'y'}{type}//'') eq 'log' && $r->[$iy]<=0)) {
     push @segments, [@segment] if @segment; @segment=(); next;
@@ -390,18 +414,15 @@ sub render {
     my $baseline=$sy->(defined($o->{baseline})?$o->{baseline}:(($axes->{$c->{y_axis}//'y'}{type}//'') eq 'log'?$yr->[0]:0));
     my $mode=$o->{width}//$o->{bar_width}//'auto';
     die 'Invalid bar width' unless $mode eq 'auto' || $mode eq 'interval' || (is_num($mode) && $mode>0);
-    my $bw=is_num($mode) ? abs($sx->($xr->[0]+$mode)-$sx->($xr->[0])) : @$seg>1 ? abs($seg->[1][0]-$seg->[0][0])*0.8 : 5;
+    my $bw=is_num($mode) ? abs($sx->($xr->[0]+$mode)-$sx->($xr->[0])) : undef;
     for my $i (0..$#$seg) {
-     my ($x,$y)=@{$seg->[$i]};
+     my ($x,$y,undef,$raw_x)=@{$seg->[$i]};
      my $base_here=$kind eq 'bars' && $o->{_shifted} ? $seg->[$i][2] : $baseline;
-     my $width=$kind eq 'needles' ? 1 : $bw;
-     my $left=$x-($kind eq 'needles' || $align eq 'center' ? $width/2 : $align eq 'right' ? $width : 0);
-     if ($kind eq 'bars' && $mode eq 'interval') {
-      next if @$seg<2 || ($align eq 'right' && $i==0) || ($align eq 'left' && $i==$#$seg);
-      my $lo=$i ? interval_boundary($seg->[$i-1][0],$x,$align) : $x;
-      my $hi=$i<$#$seg ? interval_boundary($x,$seg->[$i+1][0],$align) : $x;
-      $left=$lo; $width=$hi-$lo;
-     }
+     my ($prev,$next)=$kind eq 'needles' ? (1,1) : defined($bw) ? ($bw,$bw) : @{$bar_span{0+$raw_x}};
+     my ($left,$width)= $kind eq 'needles' ? ($x-.5,1)
+       : $align eq 'right' ? ($x-$prev,$prev)
+       : $align eq 'left' ? ($x,$next)
+       : ($x-$prev/2,($prev+$next)/2);
      next if $width<=0;
      my $style=$o->{style}//{};
      my ($fill,$def)=gradient(bar_fill($o,$color),$clip_id); push @out,$def if $def;
