@@ -58,3 +58,14 @@
 - Introduce lastval; currval is a deprecated constant last-value alias.
 - Regression coverage for zero series, matching, interpolation, missing points and constant references.
 - No changes to bar visibility or shifting.
+
+## V30fixed6
+
+- #1 Align full-width automatic and interval bars with their sample, including both edges and shifted bars.
+- #2 Report unknown YAML root keys with file and source line when available.
+- #3 Infer text and point coordinates per viewport, including axisless panels.
+- #4 Add styled, anchored pie and cylinder titles.
+- #12 Resolve palette aliases, including canvas defaults and special paints.
+- #13 Standardize CSS colors, retain replaced shades as legacy aliases and ship static OKLCH series.
+- #14 Cache parsed themes and resolved palettes until the selected file changes.
+- #15 Share fill and gradient resolution between objects and segments.

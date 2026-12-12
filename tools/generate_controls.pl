@@ -14,7 +14,7 @@ sub git {
 my @rows;
 for my $path (sort split /\0/, git('ls-files', '-z')) {
     my $mode;
-    if ($path =~ m{\A(?:FHEM/98_Xplot\.pm|lib/Xplot/(?!tests/).+\.pm|lib/Xplot/themes\.yaml|www/xplot/(?:navigation|xplot)\.js)\z}) {
+    if ($path =~ m{\A(?:FHEM/98_Xplot\.pm|lib/Xplot/(?!tests/).+\.pm|www/xplot/(?:navigation|xplot)\.js)\z}) {
         $mode = 'UPD';
     } elsif ($path =~ m{\Awww/xplot/(?:themes\.yaml|example_[^/]+\.xplot)\z}) {
         $mode = 'CRE';

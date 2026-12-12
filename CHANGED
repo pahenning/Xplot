@@ -1,3 +1,7 @@
+2026-12-12
+  Xplot V30fixed6: Bar geometry, YAML diagnostics, annotation coordinates,
+  shape titles, static CSS/OKLCH palettes, aliases and cached theme loading.
+
 2026-12-11
   Xplot V30fixed5: Initial public release.
   Added FHEM update support and automatic generation of controls_xplot.txt.

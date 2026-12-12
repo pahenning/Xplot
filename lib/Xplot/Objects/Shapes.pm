@@ -15,7 +15,13 @@ sub render {
  my $sum=0; for (@seg){die 'Negative segment' if $_->[0]<0;$sum+=$_->[0]} die 'Empty segments' unless $sum>0;
  my @out; my $edge=' stroke="'.e($s->{stroke}//$grid).'" stroke-width="'.fmt($s->{width}//1).'"'; my $op=' fill-opacity="'.fmt($s->{fill_opacity}//1).'"';
  my $outside_color=sub {my ($st,$paint)=@_;return $st->{text_fill_outside} if defined $st->{text_fill_outside};if(ref($paint) eq 'HASH'){my @st=sort {abs($a->[0]-.5)<=>abs($b->[0]-.5)} @{$paint->{stops}};return $st[0][1];}return $paint;};
- my $label=sub {my ($a,$b,$txt,$st,$anchor)=@_;return unless defined $txt;$st//=$s;push @out,'<text x="'.fmt($a).'" y="'.fmt($b).'" text-anchor="'.($anchor//'middle').'" dominant-baseline="central" '.Xplot::Typography::attrs($st,12,'currentColor').'>'.e($txt).'</text>';};
+ my $top=$y-$h/2;
+ my $label=sub {my ($a,$b,$txt,$st,$anchor)=@_;return unless defined $txt;$st//=$s;
+  if (defined $o->{title}) {
+   my $edge=$b-Xplot::Typography::size($st,12)/2;
+   $top=$edge if $edge<$top;
+  }
+  push @out,'<text x="'.fmt($a).'" y="'.fmt($b).'" text-anchor="'.($anchor//'middle').'" dominant-baseline="central" '.Xplot::Typography::attrs($st,12,'currentColor').'>'.e($txt).'</text>';};
  my $f=0; my @labels;
  if ($t eq 'cylinder') {
   my ($breadth,$length)= $horizontal?($h,$w):($w,$h); my $r=$breadth/2;my $d=$three?($breadth*.12):0; $d=$length/4 if $d>$length/4;my $l=$length-2*$d;
@@ -33,6 +39,11 @@ sub render {
   if ($three){for my $i (0..12){my $dy=$depth*(12-$i)/12;for (@paths){push @out,'<path transform="translate(0 '.fmt($dy).')" d="'.$_->[0].'" fill="'.e($_->[1]).'" stroke="none"'.$op.'/>';}}}
   if($three){push @out,'<path class="xplot-pie-bottom" d="M '.fmt($x-$rx).' '.fmt($cy).' v '.fmt($depth).' A '.fmt($rx).' '.fmt($ry).' 0 0 0 '.fmt($x+$rx).' '.fmt($cy+$depth).' v '.fmt(-$depth).'" fill="none"'.$edge.'/>';}
   for (@paths){push @out,'<path d="'.$_->[0].'" fill="'.e($_->[1]).'"'.$edge.$op.'/>'; } if($partial){my $q=$seg[0][0]/$sum;my $m=2*$pi*($q>.5?$q/2:($q+1)/2)-$pi/2;my $st={%$s};$st->{text_fill}=$outside_color->($st,$seg[0][1]) if $q<=.5;@labels=([$x+.55*$rx*cos($m),$cy+.55*$ry*sin($m),$o->{text},$st]);} $label->(@$_) for @labels;
+ }
+ if (defined $o->{title} && length $o->{title}) {
+  die 'Invalid object title' if ref $o->{title};
+  my $fs=Xplot::Typography::size($s,12);
+  $label->($x,$top-$fs/2-4,$o->{title},$s);
  }
  return @out;
 }
