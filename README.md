@@ -1,5 +1,7 @@
 # Xplot
 
+Entwicklungsstand **V30fixed6** · [Änderungen und Farbkonfiguration](lib/Xplot/README.md#v30fixed6)
+
 Xplot ist ein 2026 neu entstandenes System zum Erzeugen von Plots mit FHEM.
 
 Es handelt sich hierbei um ein KI-Projekt in Zusammenarbeit mit dem LLM ChatGPT, das Ergebnis wurde einer vollständigen menschlichen Code-Überprüfung unterzogen und extensiv getestet.

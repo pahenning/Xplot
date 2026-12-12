@@ -64,6 +64,20 @@ sub load_template {
   die 'Exactly one YAML document is required' unless @$yaml == 1;
   my $cfg = $yaml->[0];
   die 'Configuration must be a mapping' unless ref($cfg) eq 'HASH';
+  my %allowed = map { $_ => 1 } qw(api_version canvas sources axes coordinates
+    viewports objects styles grid layout legend interaction navigation);
+  for my $key (sort keys %$cfg) {
+    next if $allowed{$key};
+    my @lines=split /\n/, $content;
+    my ($line,$indent);
+    for my $i (0..$#lines) {
+      next unless $lines[$i] =~ /^( *)['"]?\Q$key\E['"]?\s*:/;
+      next if defined($indent) && length($1)>=$indent;
+      ($line,$indent)=($i,length($1));
+    }
+    my $where=defined($line) ? ' line '.($line+1) : '';
+    die "Unknown YAML top-level key '$key' in $file$where\n";
+  }
   if (exists $cfg->{interaction}) {
     my $i=$cfg->{interaction}; die 'Invalid interaction' unless ref($i) eq 'HASH';
     for my $k (keys %$i) {
@@ -108,7 +122,7 @@ sub validate {
   my ($cfg)=@_;
   die 'Unsupported configuration API version' unless ($cfg->{api_version}//'') eq '1';
   die "Missing or invalid objects" unless ref($cfg->{objects}) eq "ARRAY";
-  my $radial = !grep { !(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (defined($_->{n}) || ($_->{coordinates}//'') eq 'relative'))) } @{$cfg->{objects}};
+  my $radial = !grep { !(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (($_->{coordinates}//'relative') eq 'relative'))) } @{$cfg->{objects}};
   $cfg->{axes}//={} if $radial; $cfg->{coordinates}//={} if $radial;
   $cfg->{sources}//={};
   for my $key (qw(canvas sources axes coordinates)) {

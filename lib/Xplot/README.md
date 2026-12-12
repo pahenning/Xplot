@@ -27,8 +27,8 @@ Version 21: bars align/width/fill; steps align; removed ibars, fsteps, histeps. 
 Migration: steps now defaults to center; use align: left for old steps,
 right for old fsteps, center for old histeps. Use bars with width: interval,
 align: right for interconnected bars; fill: false for outlines. Numeric width
-is in X-axis units (seconds for time). Interval bars stop at the first/last
-sample; no extrapolation. Existing bar_width remains a fallback for width.
+is in X-axis units (seconds for time). From V30fixed6, interval bars use the nearest
+spacing at both ends. Existing bar_width remains a fallback for width.
 
 ## Version 23
 
@@ -237,3 +237,93 @@ New image, video, cylinder and pie objects; see V30.wiki and example_v30.xplot /
 
 ### Dataset value references (V30fixed5)
 In data coordinates and functions, `$current{dataset}` refers to the value at the original X coordinate (exact match or `x_values: interpolate`). Missing matches produce gaps. In labels it remains the last value. Use `$lastval{dataset}` for the constant last numeric value in chronological X order. `$currval{dataset}` is a deprecated alias for `$lastval{dataset}`. See V30fixed5.wiki.
+
+## V30fixed6
+
+The configuration API remains at 1. Unknown YAML root keys are errors.
+The supported keys are `api_version`, `canvas`, `sources`, `axes`, `coordinates`,
+`viewports`, `objects`, `styles`, `grid`, `layout`, `legend`, `interaction` and
+`navigation`. Check the reported file and line for spelling mistakes.
+
+### Bars and annotations
+
+For bars, `auto` and `interval` both use full local spacing. With `align: right`,
+a sample ends at its X value and starts at the preceding X value. With
+`left` it starts at X and reaches the next sample. With `center` the sides
+are the adjacent midpoints. At an open edge the nearest spacing is repeated.
+A single distinct X uses 5 px. The plot clips overhangs. Numeric widths
+remain in X units, e.g. 86400 seconds. A missing shift hides the corresponding
+bar without changing its neighbours' horizontal geometry.
+
+For `text` and `point`, explicit `coordinates` wins. Otherwise `n` selects
+spiderweb coordinates. Cartesian annotations prefer `main` or the first
+coordinate name in lexical order within the chosen viewport. Specify a name
+to disambiguate. With no Cartesian system the annotation uses relative
+coordinates from (0,0) at bottom left to (1,1) at top right. An annotation-only
+viewport needs no axes.
+
+Pie and cylinder objects accept `title`. The renderer centers it above the
+anchored object with a 4 px gap and uses the object's typography. Reserve
+enough space above the object. `label` remains the legend entry.
+
+```yaml
+objects:
+  - type: pie
+    title: Storage
+    label: Battery
+    x: 0.5
+    y: 0.5
+    width: 100
+    z: 62
+    zmax: 100
+    style:
+      font_size: 14
+      text_fill: primary
+      fill: secondary
+```
+
+### Themes and compatibility
+
+Select `default`, `light`, `dark`, `harmony-light` or `harmony-dark` via
+`canvas.theme`. All ship the 148 lowercase CSS named colors. This changes
+the appearance of historical nonstandard names. For example, default
+`red` is now CSS #FF0000. Use `legacy_red` for the previous #CC0000.
+The `legacy_` prefix is available for each changed shade. Existing custom
+hex colors, fill names and application keys remain supported.
+
+In a theme definition, palette values may point forward or backward through
+other names. Quote hex strings. Unknown names and cycles produce an error
+with the reference chain. The same palette resolves foreground, grid, frame,
+segment fills, text and gradient stop colors. Example custom theme file:
+
+```yaml
+themes:
+  default:
+    foreground: ink
+    grid: subtle
+    frame: ink
+    colors:
+      ink: primary
+      primary: l0
+      l0: '#234567'
+      subtle: '#ddd'
+      empty: none
+      clear: transparent
+```
+
+Xplot checks `/opt/fhem/www/xplot/themes.yaml` before the library copy on
+each application. The cache tracks the path, device, inode, size, modification
+and change times. Edits and atomic replacements take effect on the next
+request. Update both shipped copies together. A local override needs the
+new palette entries to use the new names.
+
+Each series palette is stored as nine static sRGB values. The offline OKLCH
+calculation used theme index i in the order above and series index j from
+0 to 8. Hue was (25 + 17i + 160j) modulo 360 degrees, base lightness was
+0.52, 0.55, 0.77, 0.53 or 0.78 respectively, with offsets 0, −0.055 and
++0.055 for successive groups of three. Chroma started at 0.19 and decreased
+by 0.002 until the color fit sRGB. Series contrast is at least 3:1 against
+the shipped background (white backing for transparent light areas).
+Custom backgrounds need a separate contrast check. Functional aliases
+`primary`, `secondary` and `accent` select l0 through l2. The harmony themes
+also map solar, grid, battery, gas and water to l0 through l4.
