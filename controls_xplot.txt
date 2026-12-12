@@ -31,5 +31,5 @@ CRE 2026-12-11_07:56:11 651 www/xplot/example_states.xplot
 CRE 2026-12-11_07:56:11 865 www/xplot/example_template.xplot
 CRE 2026-12-11_07:56:11 966 www/xplot/example_v30.xplot
 UPD 2026-12-11_07:56:11 12187 www/xplot/navigation.js
-CRE 2026-12-12_13:17:41 23988 www/xplot/themes.yaml
+CRE 2026-12-12_13:18:23 23837 www/xplot/themes.yaml
 UPD 2026-12-11_07:56:11 11909 www/xplot/xplot.js
