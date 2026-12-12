@@ -1,0 +1,25 @@
+name: Xplot regression tests
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Perl test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends perl libyaml-tiny-perl libxml-libxml-perl
+      - name: Run all Xplot regression tests
+        run: bash tools/test.sh
