@@ -17,10 +17,9 @@ UPD 2026-12-12_06:56:23 38503 lib/Xplot/SVG.pm
 UPD 2026-12-11_07:56:11 2407 lib/Xplot/Source/Constant.pm
 UPD 2026-12-11_07:56:11 1213 lib/Xplot/Source/DbLog.pm
 UPD 2026-12-11_07:56:11 5217 lib/Xplot/Source/FileLog.pm
-UPD 2026-12-12_06:56:23 7811 lib/Xplot/Theme.pm
+UPD 2026-12-12_14:13:37 7828 lib/Xplot/Theme.pm
 UPD 2026-12-11_07:56:11 1148 lib/Xplot/Typography.pm
 UPD 2026-12-12_06:56:23 9542 lib/Xplot/Variables.pm
-UPD 2026-12-12_06:56:23 25010 lib/Xplot/themes.yaml
 CRE 2026-12-11_07:56:11 496 www/xplot/example_annotations.xplot
 CRE 2026-12-11_07:56:11 6352 www/xplot/example_envelope_gradients.xplot
 CRE 2026-12-11_07:56:11 775 www/xplot/example_interaction.xplot
