@@ -5,7 +5,7 @@
   The existing distribution workflow manages generated update files.
 - Read the affected modules and regression tests before editing. Preserve
   existing tests and API compatibility. Add focused regression cases for
-  fixes and new behavior. Keep the two shipped themes.yaml copies in sync.
+  fixes and new behavior. Keep www/xplot/themes.yaml as the sole shipped theme file.
 - Install the test dependencies listed in README.md. Run `bash tools/test.sh`
   before and after changes. Record the baseline, final totals and any failures.
   Investigate failures separately. Do not mask failures or change production

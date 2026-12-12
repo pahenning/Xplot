@@ -32,7 +32,7 @@ spacing at both ends. Existing bar_width remains a fallback for width.
 
 ## Version 23
 
-- Theme lookup: www/xplot/themes.yaml first, lib/Xplot/themes.yaml fallback. Back up customized themes before unpacking.
+- Theme file: www/xplot/themes.yaml only. Back up customized themes before unpacking.
 - Date labels omit leading zeros; first date includes year. Calendar-year axes use twelve German month abbreviations.
 - `define NAME Xplot` creates NAME.xplot if absent.
 - DbLog source: type: dblog, device: LogDB, source: Wetterstation, reading: temperature, range: day. Uses DbLog_Get; verify against installed FHEM.
@@ -287,9 +287,8 @@ objects:
 Select `default`, `light`, `dark`, `harmony-light` or `harmony-dark` via
 `canvas.theme`. All ship the 148 lowercase CSS named colors. This changes
 the appearance of historical nonstandard names. For example, default
-`red` is now CSS #FF0000. Use `legacy_red` for the previous #CC0000.
-The `legacy_` prefix is available for each changed shade. Existing custom
-hex colors, fill names and application keys remain supported.
+`red` is now CSS #FF0000. Use an explicit #CC0000 for the previous shade.
+Existing custom hex colors, fill names and application keys remain supported.
 
 In a theme definition, palette values may point forward or backward through
 other names. Quote hex strings. Unknown names and cycles produce an error
@@ -311,11 +310,12 @@ themes:
       clear: transparent
 ```
 
-Xplot checks `/opt/fhem/www/xplot/themes.yaml` before the library copy on
-each application. The cache tracks the path, device, inode, size, modification
-and change times. Edits and atomic replacements take effect on the next
-request. Update both shipped copies together. A local override needs the
-new palette entries to use the new names.
+Xplot uses only `www/xplot/themes.yaml` relative to the installation root
+(normally `/opt/fhem`). Standalone tests may override `$Xplot::Theme::FILE`.
+The cache tracks the path, device, inode, size, modification and change times.
+Edits and atomic replacements take effect on the next request. A missing file
+is an error. The obsolete `lib/Xplot/themes.yaml` can be removed manually
+from existing installations; it is no longer read or distributed.
 
 Each series palette is stored as nine static sRGB values. The offline OKLCH
 calculation used theme index i in the order above and series index j from

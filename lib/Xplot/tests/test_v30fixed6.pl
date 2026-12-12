@@ -75,8 +75,7 @@ my ($ly,$ty)=$shape=~/<text x="[^"]+" y="([^"]+)"[^>]*>Top<.*?<text x="[^"]+" y=
 ok(defined($ty) && $ly-$ty>=16,'title clears external text');
 
 use Digest::SHA qw(sha256_hex);
-use File::Compare qw(compare);
-is(compare($Xplot::Theme::FILE,"$FindBin::Bin/../../../www/xplot/themes.yaml"),0,'identical distributions');
+ok(!-e "$FindBin::Bin/../themes.yaml",'no duplicate theme distribution');
 my $themes=Xplot::Theme::load();
 sub luminance {
  my @rgb=map {my $v=hex($_)/255; $v<=.04045?$v/12.92:(($v+.055)/1.055)**2.4} $_[0]=~/(..)/g;
@@ -99,7 +98,6 @@ for my $name (qw(default light dark harmony-light harmony-dark)) {
  is(Xplot::Theme::resolve($name,'primary',$p),$p->{l0},"$name functional alias");
 }
 local $Xplot::Theme::FILE="$dir/local";
-local $Xplot::Theme::PREFERRED="$dir/preferred";
 my $yaml=<<'YAML';
 themes:
   default:
@@ -142,15 +140,14 @@ my $apply=\&Xplot::Theme::apply;
  Xplot::Theme::load()->{default}{colors}{c}='#fff';
  is(Xplot::Theme::apply($request)->{canvas}{foreground},'#123','cache isolated');
  is($reads,1,'#14 parsed once');
- put('preferred',$yaml=~s/#123/#456/r);
- is(Xplot::Theme::apply($request)->{canvas}{foreground},'#456','preferred appears');
- put('preferred',$yaml=~s/#123/#abcdef/r);
+ put('local',$yaml=~s/#123/#abcdef/r);
  is(Xplot::Theme::apply($request)->{canvas}{foreground},'#abcdef','live edit');
  put('new',$yaml=~s/#123/#fedcba/r);
- rename "$dir/new","$dir/preferred" or die $!;
+ rename "$dir/new","$dir/local" or die $!;
  is(Xplot::Theme::apply($request)->{canvas}{foreground},'#fedcba','atomic replacement');
- unlink "$dir/preferred" or die $!;
- is(Xplot::Theme::apply($request)->{canvas}{foreground},'#123','fallback restored');
+ unlink "$dir/local" or die $!;
+ eval {Xplot::Theme::apply($request)};
+ like($@,qr/Cannot stat theme file \Q$dir/local\E/,'missing theme file reports path without fallback');
  for my $bad ('a','missing') {
   put('local',$yaml=~s/b: c/b: $bad/r);
   eval {Xplot::Theme::apply($request)};

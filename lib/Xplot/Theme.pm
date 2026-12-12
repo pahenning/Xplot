@@ -18,19 +18,20 @@ use Time::HiRes ();
 use Storable qw(dclone);
 use Encode qw(decode FB_CROAK);
 use File::Basename qw(dirname);
+use File::Spec ();
+use Cwd qw(abs_path);
 
-our $FILE = dirname(__FILE__) . '/themes.yaml';
+our $FILE = File::Spec->catfile(dirname(abs_path(__FILE__)), '..', '..', 'www', 'xplot', 'themes.yaml');
 
 #-----------------------------------------------
 # Load theme definitions
-our $PREFERRED = '/opt/fhem/www/xplot/themes.yaml';
 my ($signature,$cached);
 my %resolved;
 
 sub load { return dclone(_themes()) }
 
 sub _themes {
-  my $file = -f $PREFERRED ? $PREFERRED : $FILE;
+  my $file = $FILE;
   my @stat = Time::HiRes::stat($file);
   die "Cannot stat theme file $file: $!" unless @stat;
   my $key = join "\0", $file, @stat[0,1,7,9,10];
