@@ -44,26 +44,42 @@ sub load_template {
   local $/;
   my $content = <$fh>;
   close $fh;
-  $content = decode('UTF-8', $content, FB_CROAK);
-  # YAML::Tiny warns before overwriting duplicate mapping keys.
-  local $SIG{__WARN__} = sub {
-    die "Invalid YAML in $file: $_[0]" if $_[0] =~ /duplicate key/i;
-    CORE::warn($_[0]);
+  eval { $content = decode('UTF-8', $content, FB_CROAK); 1 }
+    or die "Invalid YAML in $file (location unknown): invalid UTF-8\n";
+  my @lines=split /\r\n?|\n/,$content;
+  for my $i (0..$#lines) {
+    next unless $lines[$i] =~ /\A(?:\x{feff})? *(?:- +)*([^\S \r\n])/;
+    my $char=$1 eq "\t" ? 'tab' : sprintf('U+%04X',ord($1));
+    die "Invalid YAML in $file line ".($i+1).": $char in indentation\n";
+  }
+  my $yaml = eval {
+    local $SIG{__WARN__} = sub { die $_[0] };
+    YAML::Tiny->read_string($content);
   };
-  my $yaml = eval { YAML::Tiny->read_string($content) };
   unless ($yaml) {
     my $error=$@ || $YAML::Tiny::errstr || 'unknown error';
-    $error =~ s/\s+at\s+\S+\s+line\s+\d+.*//s;
-    if ($error =~ /(?:line|plain scalar:)\s*'([^']+)'/) {
-      my $fragment=$1; my @lines=split /\n/,$content;
-      my @matches=grep {index($lines[$_],$fragment)>=0} 0..$#lines;
-      $error='line '.($matches[0]+1).": $error" if @matches==1;
+    $error =~ s/\s+at (?!line\b)[^'\n]+? line \d+\.?\s*\z//;
+    $error =~ s/\s+\z//;
+    my $where='location unknown';
+    my $detail=$error;
+    $detail =~ s/'[^']*'//g;
+    if ($detail =~ /\bline\s+(\d+)\b/i && $1>0 && $1<=@lines) {
+      $where="line $1";
+    } elsif ($error =~ /(?:line|plain scalar:)\s*'(.+)'/i) {
+      my $fragment=$1;
+      my @matches=map {$_+1} grep {index($lines[$_],$fragment)>=0} 0..$#lines;
+      if ($error =~ /duplicate key '([^']+)'/i) {
+        my $key=$1;
+        @matches=map {$_+1} grep {$lines[$_] =~ /^\s*(?:-\s+)?['"]?\Q$key\E['"]?\s*:/} 0..$#lines;
+      }
+      $where='line '.$matches[0] if @matches==1;
+      $where='possible lines '.join(', ',@matches) if @matches>1;
     }
-    die "Invalid YAML in $file: $error\n";
+    die "Invalid YAML in $file ($where): $error\n";
   }
-  die 'Exactly one YAML document is required' unless @$yaml == 1;
+  die "Invalid YAML in $file (location unknown): Exactly one YAML document is required\n" unless @$yaml == 1;
   my $cfg = $yaml->[0];
-  die 'Configuration must be a mapping' unless ref($cfg) eq 'HASH';
+  die "Invalid YAML in $file (location unknown): Configuration must be a mapping\n" unless ref($cfg) eq 'HASH';
   my %allowed = map { $_ => 1 } qw(api_version canvas sources axes coordinates
     viewports objects styles grid layout legend interaction navigation);
   for my $key (sort keys %$cfg) {
@@ -190,7 +206,7 @@ sub normalize_numeric {
   my ($c)=@_;
   for my $vp (values %{$c->{viewports}//{}}) { $vp->{show_axes}=parse_flow($vp->{show_axes},'show_axes') if exists $vp->{show_axes}; }
   for my $a (values %{$c->{axes}//{}}) { for my $k (qw(ticks subticks)) {$a->{$k}=parse_flow($a->{$k},$k) if exists $a->{$k};} }
-  for my $o (@{$c->{objects}//[]}) { $o->{axis_labels}=parse_flow($o->{axis_labels},'axis_labels') if exists $o->{axis_labels}; my $g=$o->{style}{fill}; $g->{stops}=parse_flow($g->{stops},'gradient stops') if ref($g) eq 'HASH'; }
+  for my $o (@{$c->{objects}//[]}) { $o->{axis_labels}=parse_flow($o->{axis_labels},'axis_labels') if exists $o->{axis_labels}; my $g=$o->{style}{fill}; $g->{stops}=parse_flow($g->{stops},'gradient stops') if ref($g) eq 'HASH' && exists $g->{stops}; }
   _fields($c->{canvas},'canvas',0,qw(width height));
   for my $id (keys %{$c->{axes}//{}}) {
     my $a=$c->{axes}{$id}; next unless ref($a) eq 'HASH';
@@ -232,7 +248,7 @@ sub normalize_numeric {
     _fields($o->{style},'style',0,qw(width fill_opacity font_size opacity));
     _fields($o->{order},'order',0,qw(draw legend));
     _fields($o,'annotation',1,qw(x y n)) if ($o->{type}//'') =~ /^(?:point(?::.*)?|text)$/;
-    if (($o->{type}//'') =~ /^(image|video|cylinder|pie)$/) { _fields($o,'object',0,qw(x y width height z zmax refresh)); for my $p (@{$o->{segments}//[]}) { _fields($p,'segment',0,'z'); for my $g ($p->{fill},$p->{style}{fill}) { $g->{stops}=parse_flow($g->{stops},'gradient stops') if ref($g) eq 'HASH'; } } }
+    if (($o->{type}//'') =~ /^(image|video|cylinder|pie)$/) { _fields($o,'object',0,qw(x y width height z zmax refresh title_gap)); for my $p (@{$o->{segments}//[]}) { _fields($p,'segment',0,'z'); for my $g ($p->{fill},$p->{style}{fill}) { $g->{stops}=parse_flow($g->{stops},'gradient stops') if ref($g) eq 'HASH' && exists $g->{stops}; } } }
     _fields($o,'annotation',0,'rotate');
     _fields($o,'hline',0,qw(y from to)) if ($o->{type}//'') eq 'hline';
     _fields($o,'vline',0,qw(x from to)) if ($o->{type}//'') eq 'vline';

@@ -1,3 +1,7 @@
+2026-12-13
+  Xplot V30fixed7: Hatch fills, rolling calendar months, YAML locations,
+  legend wrapping, shared axis ranges and configurable shape titles.
+
 2026-12-12
   Xplot V30fixed6: Bar geometry, YAML diagnostics, annotation coordinates,
   shape titles, static CSS/OKLCH palettes, aliases and cached theme loading.
