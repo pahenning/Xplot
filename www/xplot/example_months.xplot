@@ -1,0 +1,55 @@
+api_version: 1
+canvas:
+  width: 900
+  height: 320
+navigation:
+  enabled: true
+  levels:
+    - 3 months
+    - 6 months
+    - 12 months
+sources:
+  low:
+    type: consty
+    value: 20
+  high:
+    type: consty
+    value: 80
+axes:
+  x:
+    type: time
+    range: 12 months
+    label: ''
+  y:
+    range:
+      min: 0
+  y2:
+    position: right
+    range:
+      axis: y
+      shared: true
+coordinates:
+  main:
+    x_axis: x
+    y_axis: y
+  second:
+    x_axis: x
+    y_axis: y2
+legend:
+  position: outside
+  wrap: false
+  symbols: true
+objects:
+  - type: lines
+    coordinates: main
+    dataset: low
+    label: Minimum
+    fill: true
+    style:
+      fill: diagonal
+  - type: lines
+    coordinates: second
+    dataset: high
+    label: Maximum
+    style:
+      stroke: red

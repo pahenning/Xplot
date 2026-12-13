@@ -20,6 +20,6 @@ jobs:
       - name: Install Perl test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends perl libyaml-tiny-perl libxml-libxml-perl
+          sudo apt-get install -y --no-install-recommends perl libyaml-tiny-perl libxml-libxml-perl libimage-librsvg-perl
       - name: Run all Xplot regression tests
         run: bash tools/test.sh

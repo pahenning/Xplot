@@ -1,6 +1,6 @@
 # Xplot
 
-Entwicklungsstand **V30fixed6** · [Änderungen und Farbkonfiguration](lib/Xplot/README.md#v30fixed6)
+Entwicklungsstand **V30fixed7** · [Schraffuren, Monatsbereiche und Layout](lib/Xplot/README.md#v30fixed7)
 
 Xplot ist ein 2026 neu entstandenes System zum Erzeugen von Plots mit FHEM.
 
@@ -74,7 +74,7 @@ Repository-Stamm unter Ubuntu 24.04 oder Debian gelten dieselben Schritte.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends perl libyaml-tiny-perl libxml-libxml-perl
+sudo apt-get install -y --no-install-recommends perl libyaml-tiny-perl libxml-libxml-perl libimage-librsvg-perl
 bash tools/test.sh
 ```
 
@@ -82,11 +82,11 @@ Der Testlauf benötigt Bash und eine vollständige Perl-Installation mit
 `prove` (Test::Harness), Test::More und den Perl-Standardmodulen. YAML::Tiny
 liest die Konfiguration. XML::LibXML aktiviert auch die sechs optionalen
 XML-Prüfungen. Die Paketverwaltung installiert die benötigten Systembibliotheken
-einschließlich libxml2. FHEM und Image::LibRSVG sind für diese Tests nicht
-erforderlich. Die PNG-Tests simulieren die Konvertierung.
+einschließlich libxml2. Image::LibRSVG rendert das Schraffurbeispiel als PNG.
+Die Integrationstests simulieren die FHEM-Geräte und benötigen keinen laufenden FHEM-Server.
 
 Das Skript setzt die Zeitzone auf UTC und führt alle `lib/Xplot/tests/test*.pl`
-aus. Stand V30fixed6 sind dies 38 TAP-Skripte mit 697 Prüfungen einschließlich
-110 Prüfungen in `test_v30fixed6.pl`. Anschließend laufen `test_bridge.pl`
+aus. Stand V30fixed7 sind dies 39 TAP-Skripte mit 806 Prüfungen einschließlich
+113 Prüfungen in `test_v30fixed7.pl`. Anschließend laufen `test_bridge.pl`
 und `test_filelog_adapter.pl` direkt mit Perl. Beide melden Fehler über den
 Exitcode. Erst der Exitcode 0 des gesamten Skripts bestätigt den Erfolg.

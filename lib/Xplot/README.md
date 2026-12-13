@@ -327,3 +327,107 @@ the shipped background (white backing for transparent light areas).
 Custom backgrounds need a separate contrast check. Functional aliases
 `primary`, `secondary` and `accent` select l0 through l2. The harmony themes
 also map solar, grid, battery, gas and water to l0 through l4.
+
+## V30fixed7
+
+### Hatch fills
+
+[example_hatching.xplot](../../www/xplot/example_hatching.xplot) combines named
+and inline patterns with 3D objects. Use a hatch wherever a gradient is accepted,
+including filled curves, areas between curves, rectangles, bars, spiderweb
+polygons and individual cylinder or pie segments.
+
+```yaml
+style:
+  fill:
+    type: hatch
+    color: primary
+    angle: 45
+    spacing: 8
+    width: 1
+    background: none
+    cross: false
+```
+
+Omit `color` to inherit the effective canvas foreground. The other fields show
+their defaults. Positive angles rise to the right. Spacing is perpendicular
+to the lines. Both spacing and stroke width must be positive, in SVG units
+(pixels at native size). `cross: true` adds perpendicular strokes. The
+transparent background can be replaced with a theme color, alias or RGB hex
+value. The same color rules apply to the lines. Object `fill_opacity` applies
+to the complete pattern.
+
+Define named fills under `themes.<theme>.patterns` in
+[`www/xplot/themes.yaml`](../../www/xplot/themes.yaml), alongside `gradients`.
+Use distinct names for patterns, gradients and colors. The default theme
+provides `diagonal` and `crossgrid`, e.g. `style.fill: crossgrid` (set
+`fill: crossgrid` inside the style mapping). PNG export uses librsvg.
+Resizing scales the entire drawing and very fine lines can blur at low resolution.
+
+### Calendar months and navigation
+
+Set `range: 12 months` on a time axis and on the corresponding FileLog or
+DbLog sources. A positive integer N selects N complete local calendar months.
+At offset zero the current month is last. On 15 January 2027 the 12-month
+interval starts on 1 February 2026 and ends just before midnight starting
+1 February 2027. FileLog receives the last included second. DbLog receives
+the exclusive end. `year` continues to mean January through December.
+
+Each offset steps by N months. Use `range: 3 months -1` for the preceding
+block or HTTP parameters `range=3%20months&offset=-1` on a navigation-enabled
+plot allowing that level. The existing range safety limits apply. Add entries
+such as `3 months`, `6 months` and `12 months` to the YAML sequence
+`navigation.levels`. See [example_months.xplot](../../www/xplot/example_months.xplot).
+Two through twelve months use monthly labels and a year below the first
+month and each subsequent January. `date_label: false` hides the year row.
+One month retains daily labels. Longer spans use coarser calendar intervals.
+
+### YAML diagnostics
+
+Parser diagnostics name the .xplot file and use one-based configuration
+lines. If the parser supplies only a fragment, check all listed candidates.
+An unknown location means the parser supplied no usable match. Indent with
+ordinary spaces. Tabs and Unicode whitespace in indentation are reported
+with the offending line. Quoted values can contain these characters.
+Duplicate keys are errors.
+
+### Legends and linked axes
+
+```yaml
+legend:
+  layout: horizontal
+  position: top
+  side: auto
+  wrap: true
+axes:
+  y:
+    range:
+      min: 0
+  y2:
+    position: right
+    range:
+      axis: y
+      shared: true
+```
+
+Horizontal legends use the available width on a single side or divide it
+according to label and symbol widths. With the default `wrap: true` entries
+move to additional rows as needed. Set `wrap: false` to keep each side on
+one row and ensure the labels fit yourself. Vertical legends keep one entry
+per row. Outside legends reserve space according to the resulting row count.
+
+The linked axis normally copies the source limits (`shared: false`). Set
+`shared: true` on each contributing link to include its data in the ultimate
+source's automatic limits. Specify explicit bounds on that source. Linked
+axes must have matching types and cannot form cycles. Logarithmic limits
+remain positive. Positions, including `both`, and automatic legend sides
+are independent of scaling. Use block mappings as shown for YAML::Tiny.
+
+### Cylinder and pie titles
+
+`title_position` defaults to `top`. The other choices are `bottom`, `left`,
+`right` and `center`. Text stays horizontal and inherits object typography.
+`title_gap` defaults to 4 SVG units and must be nonnegative. Exterior titles
+clear the anchored object, its depth and segment labels. Leave room inside
+the canvas for the text. A centered title ignores the gap and fill level.
+Omit `title` to draw no title. `label` still controls the legend entry.
