@@ -19,7 +19,52 @@ use Xplot::SVG ();
 use Xplot::Data ();
 use Xplot::Variables ();
 sub _ranges {
- my ($axes,$values,@names)=@_; my (%r,%busy); my $get; $get=sub {my $n=shift; return $r{$n} if exists $r{$n}; die "Circular axis range reference: $n" if $busy{$n}++; my $a=$axes->{$n}//{}; die "Axis variable cannot influence axis padding" if ($a->{padding}//"") =~ /\$axis(?:min|max)\{/; my $spec=$a->{range}; die "Axis variable cannot influence axis range" if ref($spec) eq "HASH" && grep {defined($_)&&!ref($_)&&/\$axis(?:min|max)\{/} values %$spec; if(ref($spec) eq "HASH" && exists $spec->{axis}) {my $src=$spec->{axis}; die "Unknown range axis $src" unless exists $axes->{$src}; die "Conflicting range axis parameters" if grep {exists $spec->{$_}} qw(min max offset); die "Incompatible linked axis types" unless ($a->{type}//"linear") eq ($axes->{$src}{type}//"linear"); $r{$n}=[@{$get->($src)}];} else {$r{$n}=range($a,$values->{$n}//[]);} delete $busy{$n}; return $r{$n};}; $get->($_) for @names; return %r;
+ my ($axes,$values,@names)=@_;
+ # Collect contributions before resolving any bounds, independent of hash order.
+ my %extra;
+ for my $name (@names) {
+  my $spec=$axes->{$name}{range};
+  next unless ref($spec) eq 'HASH' && exists $spec->{shared};
+  die 'Invalid shared range' unless exists $spec->{axis} && defined($spec->{shared})
+    && !ref($spec->{shared}) && $spec->{shared} =~ /\A(?:0|1|true|false)\z/i;
+  next unless $spec->{shared} =~ /^(1|true)$/i;
+  my %seen;
+  my $root=$name;
+  while (ref($axes->{$root}{range}) eq 'HASH' && exists $axes->{$root}{range}{axis}) {
+   die "Circular axis range reference: $root" if $seen{$root}++;
+   $root=$axes->{$root}{range}{axis};
+   die "Unknown range axis $root" unless exists $axes->{$root};
+  }
+  push @{$extra{$root}},@{$values->{$name}//[]};
+ }
+ my (%ranges,%busy);
+ my $get;
+ $get=sub {
+  my $name=shift;
+  return $ranges{$name} if exists $ranges{$name};
+  die "Circular axis range reference: $name" if $busy{$name}++;
+  my $axis=$axes->{$name}//{};
+  die "Axis variable cannot influence axis padding" if ($axis->{padding}//"") =~ /\$axis(?:min|max)\{/;
+  my $spec=$axis->{range};
+  die "Axis variable cannot influence axis range" if ref($spec) eq "HASH"
+    && grep {defined($_)&&!ref($_)&&/\$axis(?:min|max)\{/} values %$spec;
+  if (ref($spec) eq "HASH" && exists $spec->{axis}) {
+   my $src=$spec->{axis};
+   die "Unknown range axis $src" unless exists $axes->{$src};
+   die "Conflicting range axis parameters" if grep {exists $spec->{$_}} qw(min max offset);
+   die "Incompatible linked axis types" unless ($axis->{type}//"linear") eq ($axes->{$src}{type}//"linear");
+   $ranges{$name}=[@{$get->($src)}];
+  } else {
+   my $data=$values->{$name}//[];
+   $data=[@$data,@{$extra{$name}}] if $extra{$name};
+   $ranges{$name}=range($axis,$data);
+  }
+  delete $busy{$name};
+  return $ranges{$name};
+ };
+ $get->($_) for @names;
+ undef $get;
+ return %ranges;
 }
 sub _unused_axes {my ($axes,$x,$y)=@_;for my $n (keys %$axes){next if $x->{$n}||$y->{$n};my $pos=$axes->{$n}{position}//"";if($pos =~ /^(left|right)$/){$y->{$n}=1}elsif($pos =~ /^(top|bottom)$/){$x->{$n}=1}}}
 

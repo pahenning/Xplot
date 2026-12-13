@@ -64,7 +64,8 @@ sub calendar_period {
  return 'day' if Time::Local::timelocal_nocheck(0,0,0,$a[3]+1,$a[4],$a[5])==$r->[1];
  return '' unless $a[3]==1 && $b[3]==1;
  my $months=12*($b[5]-$a[5])+$b[4]-$a[4];
- return 'year' if $months==12 && $a[4]==0;
+ return 'year' if $months==12;
+ return 'months' if $months>=2 && $months<12;
  return 'month' if $months==1;
  return '';
 }
@@ -79,10 +80,22 @@ sub time_ticks {
  $capacity=2 if $capacity<2;
  $capacity=$max_ticks if $capacity>$max_ticks;
  my $period=calendar_period($r);
- if ($period eq 'year') {
+ my @d=localtime($lo);
+ my @end=localtime($hi);
+ my $count=12*($end[5]-$d[5])+$end[4]-$d[4];
+ if ($count>=2 && $d[3]==1 && $end[3]==1 && !grep {$_!=0} (@d[0..2],@end[0..2])) {
   require Time::Local;
-  my @d=localtime($lo);
-  return [map { Time::Local::timelocal_nocheck(0,0,0,1,$_, $d[5]) } 0..11];
+  my $stride=1;
+  if ($count>12) {
+   my $needed=int(($count-1)/($capacity || 1))+1;
+   ($stride)=grep {$_>=$needed} (1,2,3,6,12,24,36,60,120,12*int(($needed+11)/12));
+  }
+  my @ticks;
+  for (my $i=0;$i<$count;$i+=$stride) {
+   my $m=$d[4]+$i;
+   push @ticks,Time::Local::timelocal_nocheck(0,0,0,1,$m%12,1900+$d[5]+int($m/12));
+  }
+  return \@ticks;
  }
  my @steps=(900,1800,3600,7200,10800,21600,43200,86400,
             172800,604800,1209600,2592000,7776000,31536000);
