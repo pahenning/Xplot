@@ -25,7 +25,7 @@ sub bounds {
   $now = time unless defined $now;
   die 'Invalid range' if !defined($spec) || ref($spec);
   return ($now-86400, $now) if $spec eq 'last_24h';
-  $spec =~ /\A\s*(hour|day|week|month|year|([1-9]\d*)\s*(hours|days|years))(?:\s+([+-]?\d+))?\s*\z/
+  $spec =~ /\A\s*(hour|day|week|month|year|([1-9]\d*)\s*(hours|days|months|years))(?:\s+([+-]?\d+))?\s*\z/
     or die "Unsupported time range: $spec";
   my ($kind,$n,$plural,$offset)=($1,$2,$3,$4);
   my $unit = $plural // $kind;

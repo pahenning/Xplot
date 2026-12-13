@@ -1,6 +1,14 @@
 # Static sRGB palettes. See README for the offline OKLCH parameters.
 themes:
   default:
+    patterns:
+      diagonal:
+        type: hatch
+      crossgrid:
+        type: hatch
+        cross: true
+        color: navy
+        background: aliceblue
     plot_background: '#FFFFE7'
     foreground: '#333333'
     grid: '#dddddd'
