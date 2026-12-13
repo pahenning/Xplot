@@ -350,7 +350,7 @@ sub Xplot_FW_detail {
     }
   }
   my $base=Xplot::SVG::esc($FW_ME//'/fhem');
-  my $script='<script src="'.$base.'/xplot/navigation.js?v=30fixed6" defer="defer"></script>';
+  my $script='<script src="'.$base.'/xplot/navigation.js?v=30fixed7" defer="defer"></script>';
   return $script.'<div class="xplot" data-xplot-device="'.Xplot::SVG::esc($name).
     '" data-xplot-base="'.$base.'" style="max-width:100%;min-height:40px" aria-busy="true">Loading plot...</div>';
 }
@@ -397,7 +397,7 @@ sub Xplot_HTTP {
     my ($range,$now)=@q{qw(range now)};
     if (defined($range) || defined($now) || defined($q{offset})) {
       die "Range required for navigation\n" unless defined($range);
-      die "Invalid range\n" unless $range =~ /\A(?:hour|day|week|month|year|[1-9]\d{0,3} (?:hours|days|years))\z/;
+      die "Invalid range\n" unless $range =~ /\A(?:hour|day|week|month|year|[1-9]\d{0,3} (?:hours|days|months|years))\z/;
       my $offset=$q{offset}//0;
       die "Invalid offset\n" unless $offset =~ /\A[+-]?\d{1,4}\z/;
       $now//=time; die "Invalid navigation anchor\n" unless $now =~ /\A\d{1,12}\z/ && $now<=time;

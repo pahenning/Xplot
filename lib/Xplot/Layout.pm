@@ -107,19 +107,42 @@ sub calculate {
    push @entries,{label=>$o->{label},object=>$o,side=>($side_mode eq 'auto'?$ys:$side_mode)};
   }
  }
- my $lf=Xplot::Typography::size(Xplot::Typography::merge($c->{style},$legend->{style}),12);
+ my $legend_style=Xplot::Typography::merge($c->{style},$legend->{style});
+ my $lf=Xplot::Typography::size($legend_style,12);
  my $symbol_on=$symbols =~ /\A(?:1|true)\z/i;
  my $avail=$w-$m{left}-$m{right};
- my $maxwidth=$avail/2-8;
+ my $wrap=exists $legend->{wrap} ? $legend->{wrap} : 1;
+ die 'Invalid legend wrap' unless defined($wrap) && !ref($wrap) && $wrap =~ /\A(?:0|1|true|false)\z/i;
+ $wrap=$wrap =~ /^(1|true)$/i;
+ my (%demand,%widest);
+ for my $entry (@entries) {
+  my $side=$entry->{side};
+  my $width=$entry->{width}=Xplot::Typography::width($legend_style,$entry->{label},12)+12+($symbol_on?25:0);
+  $demand{$side}+=$width;
+  $widest{$side}=$width if $width>($widest{$side}//0);
+ }
+ my %limit=(left=>$avail-16,right=>$avail-16);
+ if ($demand{left} && $demand{right}) {
+  my $space=$avail-24;
+  my $left=$space*$demand{left}/($demand{left}+$demand{right});
+  $left=$widest{left} if $left<$widest{left};
+  $left=$space-$widest{right} if $space-$left<$widest{right};
+  @limit{qw(left right)}=($left,$space-$left);
+ }
  my %rows=(left=>[],right=>[]);
  for my $side (qw(left right)) {
   my ($row,$used)=([],0);
   for my $entry (grep { $_->{side} eq $side } @entries) {
-   my $width=length($entry->{label})*$lf*.65+12+($symbol_on?25:0);
-   if (@$row && ($arrangement eq 'vertical' || $used+$width>$maxwidth)) {push @{$rows{$side}},$row;($row,$used)=([],0)}
-   push @$row,{%$entry,width=>$width};$used+=$width;
+   my $width=$entry->{width};
+   if (@$row && ($arrangement eq 'vertical' || ($wrap && $used+$width>$limit{$side}))) {push @{$rows{$side}},$row;($row,$used)=([],0)}
+   push @$row,$entry;$used+=$width;
   }
   push @{$rows{$side}},$row if @$row;
+ }
+ # Stagger rows if even the two widest individual entries cannot coexist.
+ if ($wrap && $arrangement eq 'horizontal' && $demand{left} && $demand{right}
+     && $widest{left}+$widest{right}>$avail-24) {
+  unshift @{$rows{right}},map {[]} @{$rows{left}};
  }
  my $nrows=@{$rows{left}}>@{$rows{right}}?scalar(@{$rows{left}}):scalar(@{$rows{right}});
  my $legend_height=$nrows ? $nrows*($lf+6)+10 : 0;

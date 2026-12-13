@@ -14,6 +14,7 @@ package Xplot::Theme;
 use strict;
 use warnings;
 use YAML::Tiny ();
+use Xplot::Axis qw(is_num);
 use Time::HiRes ();
 use Storable qw(dclone);
 use Encode qw(decode FB_CROAK);
@@ -78,11 +79,37 @@ sub resolve {
   }
 }
 
+sub hatch {
+  my ($fill,$foreground)=@_;
+  my %p=(angle=>45,spacing=>8,width=>1,cross=>0,background=>'none',color=>$foreground,%$fill);
+  for my $key (keys %p) {
+    die "Unknown hatch parameter $key" unless $key =~ /\A(?:type|angle|spacing|width|cross|background|color)\z/;
+    die "Invalid hatch $key" if !defined($p{$key}) || ref($p{$key});
+  }
+  for my $key (qw(angle spacing width)) {
+    die "Invalid hatch $key" unless is_num($p{$key}) && ($key eq 'angle' || $p{$key}>0);
+  }
+  die 'Invalid hatch cross' unless $p{cross} =~ /\A(?:true|false|1|0)\z/i;
+  $p{cross}=($p{cross} =~ /^(true|1)$/i) ? 1 : 0;
+  return \%p;
+}
+
 sub _fill {
-  my ($theme,$name,$fill)=@_;
+  my ($theme,$name,$fill,$foreground)=@_;
+  my $patterns=$theme->{patterns}//{};
+  if (!ref($fill) && exists $patterns->{$fill}) {
+    die "Invalid hatch pattern $fill" unless ref($patterns->{$fill}) eq 'HASH'
+      && ($patterns->{$fill}{type}//'hatch') eq 'hatch';
+    $fill={%{$patterns->{$fill}},type=>'hatch'};
+  }
   my $gradients=$theme->{gradients}//{};
   $fill=$gradients->{$fill} if !ref($fill) && exists $gradients->{$fill};
   return resolve($name,$fill,$theme->{colors}) unless ref($fill) eq 'HASH';
+  if (($fill->{type}//'') eq 'hatch') {
+    my $p=hatch($fill,$foreground);
+    $p->{$_}=resolve($name,$p->{$_},$theme->{colors}) for qw(color background);
+    return $p;
+  }
   require Xplot::Config;
   my $stops=Xplot::Config::parse_flow($fill->{stops},'gradient stops');
   die 'Invalid gradient stops: expected at least two stop lists'
@@ -106,6 +133,10 @@ sub _resolved_theme {
   my $theme = $themes->{$name};
   die "Invalid Xplot theme '$name'" unless ref($theme) eq 'HASH' && ref($theme->{colors}) eq 'HASH';
   $theme={%$theme,colors=>{%{$theme->{colors}}}};
+  die 'Invalid theme patterns' if exists($theme->{patterns}) && ref($theme->{patterns}) ne 'HASH';
+  for my $key (keys %{$theme->{patterns}//{}}) {
+    die "Ambiguous hatch pattern $key" if exists($theme->{gradients}{$key}) || exists($theme->{colors}{$key});
+  }
   for my $color (sort keys %{$theme->{colors}}) {
     $theme->{colors}{$color}=resolve($name,$color,$theme->{colors});
   }
@@ -147,7 +178,7 @@ sub apply {
     if (exists $object->{style}) {
       die 'Invalid object style' unless ref($object->{style}) eq 'HASH';
       my %style = %{$object->{style}};
-      $style{fill}=_fill($theme,$name,$style{fill}) if exists $style{fill};
+      $style{fill}=_fill($theme,$name,$style{fill},$canvas{foreground}) if exists $style{fill};
       $style{stroke} = resolve($name, $style{stroke}, $theme->{colors}) if exists $style{stroke};
       $resolve_text->(\%style);$copy{style} = \%style;
     }
@@ -158,7 +189,7 @@ sub apply {
           my %segment=%$_;
           my %style=%{$segment{style}//{}};
           my $fill=$style{fill}//$segment{fill}//$segment{color};
-          $style{fill}=_fill($theme,$name,$fill) if defined $fill;
+          $style{fill}=_fill($theme,$name,$fill,$canvas{foreground}) if defined $fill;
           $resolve_text->(\%style);
           $segment{style}=\%style if %style;
           \%segment

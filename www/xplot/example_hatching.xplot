@@ -1,0 +1,35 @@
+api_version: 1
+canvas:
+  width: 640
+  height: 300
+objects:
+  - type: cylinder
+    x: 0.25
+    y: 0.5
+    width: 90
+    height: 140
+    z: 70
+    zmax: 100
+    title: Batteriespeicher
+    title_position: bottom
+    title_gap: 8
+    style:
+      fill: crossgrid
+  - type: pie
+    x: 0.68
+    y: 0.5
+    width: 140
+    height: 110
+    title: Energie
+    title_position: right
+    segments:
+      - z: 70
+        fill:
+          type: hatch
+          angle: 30
+          spacing: 6
+          width: 2
+          color: red
+          background: white
+      - z: 30
+        fill: diagonal

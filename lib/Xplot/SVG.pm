@@ -82,8 +82,26 @@ sub interval_boundary {
 # Determine bar fill styling
 our $GRAD_SEQUENCE=0;
 sub object_dimensions {my ($o,$pw,$ph)=@_;my $mode=$o->{size}//'absolute';die 'Invalid size mode' unless $mode =~ /^(absolute|relative)$/;my $w=$o->{width}//100;my $h=$o->{height}//($o->{type} eq 'pie'?$w:100);die 'Missing media dimensions' if $o->{type} =~ /^(image|video)$/ && (!defined($o->{width})||!defined($o->{height}));if($mode eq 'relative'){die 'Invalid relative dimensions' unless is_num($w)&&is_num($h)&&$w>0&&$h>0&&$w<=1&&$h<=1;($w,$h)=($w*$pw,$h*$ph);}return ($w,$h);}
+sub _pattern {
+ my ($fill,$prefix,$rotation)=@_;
+ require Xplot::Theme;
+ my $p=Xplot::Theme::hatch($fill,'currentColor');
+ my $id=$prefix.'-hatch-'.++$GRAD_SEQUENCE;
+ my $size=0+$p->{spacing};
+ my $mid=$size/2;
+ my $angle=-$p->{angle}-($rotation//0);
+ my $tile=qq{width="$size" height="$size"};
+ my $svg=qq{<defs><pattern id="$id" patternUnits="userSpaceOnUse" $tile patternTransform="rotate($angle)">};
+ $svg.='<rect '.$tile.' fill="'.esc($p->{background}).'"/>' if $p->{background} ne 'none';
+ my $path="M0 $mid H$size";
+ $path.=" M$mid 0 V$size" if $p->{cross};
+ $svg.='<path d="'.$path.'" fill="none" stroke="'.esc($p->{color}).'" stroke-width="'.esc($p->{width}).'"/></pattern></defs>';
+ return ("url(#$id)",$svg);
+}
+
 sub gradient {
  my ($g,$prefix,$geometry)=@_; return ($g,'') unless ref $g;
+ return _pattern($g,$prefix,$_[3]) if ref($g) eq 'HASH' && ($g->{type}//'') eq 'hatch';
  die 'Invalid gradient' unless ref($g) eq 'HASH' && ref($g->{stops}) eq 'ARRAY' && @{$g->{stops}}>=2;
  my $type=$g->{type}//'linear'; die 'Invalid gradient type' unless $type =~ /^(linear|radial)$/;
  my $id=$prefix.'-gradient-'.++$GRAD_SEQUENCE; my $tag=$type.'Gradient';
@@ -161,8 +179,8 @@ sub tick_text {
  my $period=calendar_period($range);
  return sprintf('%d.',$t[3]) if $period eq 'month';
  return sprintf('%02d:%02d',$t[2],$t[1]) if $period eq 'day' || $span<=86400;
- return sprintf('%d.%d.',$t[3],$t[4]+1).($first?$t[5]+1900:'') if $span<=93*86400;
- if ($period eq 'year') {
+ return sprintf('%d.%d.',$t[3],$t[4]+1).($first?$t[5]+1900:'') if !$period && $span<=93*86400;
+ if ($period =~ /^(year|months)$/) {
   my @months=qw(Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez);
   return $months[$t[4]];
  }
@@ -308,9 +326,17 @@ sub render {
    my @d=localtime($ranges->{$name}[0]);
    my @months=qw(Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez);
    my $period=calendar_period($ranges->{$name});
-   my $text=$period eq 'year' ? $d[5]+1900 : ($period eq 'day' ? $d[3].'. ' : '').$months[$d[4]].' '.($d[5]+1900);
+   my $text=$period =~ /^(year|months)$/ ? $d[5]+1900 : ($period eq 'day' ? $d[3].'. ' : '').$months[$d[4]].' '.($d[5]+1900);
    my $y=$axpos+$direction*(4+$tick_gap+$extra)+($direction>0?11:0);
-   push @out,'<text class="xplot-period" x="'.fmt($left).'" y="'.fmt($y).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{tick_style}),11,$req->{canvas}{foreground}//'#444').' text-anchor="start">'.esc($text).'</text>';
+   my @positions=($ranges->{$name}[0]);
+   if ($period =~ /^(year|months)$/) {
+    push @positions,grep {$_>$positions[0] && (localtime($_))[4]==0} @{$tickvals->{$name}};
+   }
+   for my $date (@positions) {
+    my $px=$map_axis_x->($date,$name);
+    $text=(localtime($date))[5]+1900 if $date!=$positions[0];
+    push @out,'<text class="xplot-period" x="'.fmt($px).'" y="'.fmt($y).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{tick_style}),11,$req->{canvas}{foreground}//'#444').' text-anchor="start">'.esc($text).'</text>';
+   }
   }
   my $label=$axes->{$name}{label}//$name;
   if ($label ne '') {

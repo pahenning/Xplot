@@ -69,3 +69,11 @@
 - #13 Standardize CSS colors, retain replaced shades as legacy aliases and ship static OKLCH series.
 - #14 Cache parsed themes and resolved palettes until the selected file changes.
 - #15 Share fill and gradient resolution between objects and segments.
+
+## V30fixed7
+
+- #22 Add hatch and cross-hatch paints, named theme patterns and PNG regression coverage.
+- #23 Navigate rolling calendar months and mark year transitions on time axes.
+- #24 Locate YAML problems in the configuration, including ambiguous lines and invalid spaces.
+- #25 Allocate legend width by demand and optionally share linked axis data for autoscaling.
+- #26 Place cylinder and pie titles relative to the anchored shape and its labels.
