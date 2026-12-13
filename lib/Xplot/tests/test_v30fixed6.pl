@@ -147,7 +147,7 @@ my $apply=\&Xplot::Theme::apply;
  is(Xplot::Theme::apply($request)->{canvas}{foreground},'#fedcba','atomic replacement');
  unlink "$dir/local" or die $!;
  eval {Xplot::Theme::apply($request)};
- like($@,qr/Cannot stat theme file \Q$dir/local\E/,'missing theme file reports path without fallback');
+ like($@,qr{Cannot stat theme file \Q$dir/local\E},'missing theme file reports path without fallback');
  for my $bad ('a','missing') {
   put('local',$yaml=~s/b: c/b: $bad/r);
   eval {Xplot::Theme::apply($request)};
