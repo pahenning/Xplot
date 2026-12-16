@@ -61,13 +61,17 @@ const groups = new Map();
 const layouts=new WeakMap();
 const directions={horizontal:['left','right'],vertical:['top','bottom']};
 function queueLayout(batch,external){
-  if(external)for(const m of batch.members)m.layoutRounds=0;
+  if(external)batch.reset=true;
   if(batch.pending)return;
   batch.pending=true;
   requestAnimationFrame(()=>{
     batch.pending=false;
     const target=new Map();
-    for(const m of batch.members)target.set(m,{});
+    for(const m of batch.members){
+      if(batch.reset)m.layoutRounds=0;
+      target.set(m,{});
+    }
+    batch.reset=false;
     for(const dir of Object.keys(directions)){
       const horizontal=dir==='horizontal', dimension=horizontal?'width':'height';
       const sets=new Map();
@@ -140,9 +144,24 @@ class XplotView extends HTMLElement {
   base(){return (this.getAttribute('base')||document.querySelector('meta[name="fhemweb_url"]')?.content||'/fhem').replace(/\/+$/,'');}
   connectedCallback(){this.style.display='block';this.style.minHeight=(this.getAttribute('height')||150)+'px';this.visible=false;this.last=0;this.visibilityHandler=()=>this.schedule();document.addEventListener('visibilitychange',this.visibilityHandler);this.observer=new IntersectionObserver(entries=>{this.visible=entries[entries.length-1].isIntersecting;if(this.layoutBatch)queueLayout(this.layoutBatch,false);this.schedule();});this.observer.observe(this);}
   disconnectedCallback(){forgetLayout(this);this.cleanupPlot();this.observer?.disconnect();document.removeEventListener('visibilitychange',this.visibilityHandler);clearTimeout(this.timer);this.leave();this.abort?.abort();this.visible=false;}
-  attributeChangedCallback(name){if(this.isConnected){if(name!=='refresh'){
-    forgetLayout(this);
-    if(!name.startsWith('sync-'))this.leave();this.last=0;this.abort?.abort();}this.schedule();}}
+  attributeChangedCallback(name,oldValue,newValue){
+    if(!this.isConnected||oldValue===newValue)return;
+    if(name!=='refresh'){
+      const membership=name.startsWith('sync-');
+      const svg=membership&&this.querySelector('svg');
+      if(svg&&this.last&&!this.loading&&!this.group?.busy){
+        const hadPadding=Object.keys(this.padding||{}).length>0;
+        readLayout(this,svg,true);
+        if(hadPadding&&!this.layoutBatch)this.layoutDue=true;
+      }else{
+        forgetLayout(this);
+        if(!membership)this.leave();
+        this.last=0;
+        this.abort?.abort();
+      }
+    }
+    this.schedule();
+  }
   active(){return this.isConnected&&this.visible&&!document.hidden&&getComputedStyle(this).visibility==='visible';}
   schedule(){clearTimeout(this.timer);if(!this.active()||this.loading||this.group?.busy)return;const interval=Number(this.getAttribute('refresh')||0)*1000;const due=this.layoutDue||!this.last?0:interval>0?Math.max(0,this.last+interval-Date.now()):Infinity;if(Number.isFinite(due))this.timer=setTimeout(()=>{if(this.active())this.refresh();},Math.min(due,2147483647));}
   leave(){if(this.group){this.group.members.delete(this);if(!this.group.members.size)groups.delete(this.group.key);this.group=null;}}
