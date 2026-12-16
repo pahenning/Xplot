@@ -94,4 +94,25 @@ like($annotation,qr/rotate\(30 [^>]+dominant-baseline="alphabetic"[^>]+>Value<ts
 my $web=Xplot::Config::load('example_spiderweb');
 push @{$web->{objects}},{type=>'text',n=>1,x=>2,text=>'Power',unit=>'W'};
 like(svg(Xplot::Config::request_config($web)),qr/Power<tspan [^>]+>W</,'radial unit');
+my $shape={type=>'ring',width=>100,height=>80,x=>.5,y=>.5,z=>1,zmax=>1,style=>{fill=>'#fff'}};
+for my $anchor (qw(top-left middle-right bottom-center center)) {
+ my $pair=svg({%$rings,objects=>[map {+{%$shape,anchor=>$anchor,inner_radius=>$_-20,outer_radius=>$_}} (100,70)]});
+ my @centers=$pair=~/<path d="M ([\d.]+) [\d.]+ A [^"]+" fill="#fff"/g;
+ is(scalar @centers,2,"two rings $anchor");
+ is($centers[0],$centers[1],"nominal anchor $anchor");
+}
+my $disk=svg({%$rings,objects=>[{%$shape,inner_radius=>0,start_angle=>90,sweep_angle=>-90}]});
+like($disk,qr/M 410 240 A 50 40 0 0 0 360 200 L 360 240 Z/,'reverse quarter ellipse');
+for my $scope (qw(element object)) {
+ my $fill={type=>'polar',scope=>$scope,stops=>[[0,'#000'],[1,'#fff']]};
+ my $s=svg({%$rings,objects=>[{%$shape,zmax=>4,style=>{fill=>$fill}}]});
+ my @colors=$s=~/<path [^>]+fill="#([0-9a-f]{2})[0-9a-f]{4}"/g;
+ cmp_ok(hex($colors[-1]),$scope eq 'element'?'>':'<',100,"gradient extent $scope");
+}
+my $wrap=Xplot::Config::request('example_legend_colors');
+$wrap->{legend}{outside}=1;
+my ($before)=svg($wrap)=~/data-xplot-padding-top="([\d.]+)"/;
+$wrap->{layout}{override_padding}{left}=460;
+my ($after)=svg($wrap)=~/data-xplot-padding-top="([\d.]+)"/;
+cmp_ok($after,'>',$before,'wrapped legend needs more space');
 done_testing;

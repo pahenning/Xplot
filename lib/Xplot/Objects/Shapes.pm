@@ -26,6 +26,7 @@ sub sector {
 sub polar_stops {
  my ($g)=@_;
  die 'Invalid polar scope' unless ($g->{scope}//'element') =~ /\A(element|object)\z/;
+ die 'Invalid polar stops' unless ref($g->{stops}) eq 'ARRAY' && @{$g->{stops}}>=2;
  my @stops;
  for (@{$g->{stops}}) {
   my ($at,$color,$opacity)=@$_;
@@ -36,6 +37,7 @@ sub polar_stops {
   $color='#fff' if $color eq 'white';
   $color='#000' if $color =~ /^(black|transparent|none)$/;
   $color =~ s/^#(.)(.)(.)$/#$1$1$2$2$3$3/;
+  die 'Invalid polar color' unless $color =~ /\A#[a-fA-F0-9]{6}\z/;
   push @stops,[$at,(map {hex} $color =~ /([a-fA-F0-9]{2})/g),$opacity];
  }
  return @stops;
@@ -72,7 +74,6 @@ sub polar_fill {
 sub render {
  my ($o,$x,$y,$id,$grid)=@_; my $t=$o->{type}; my $s=$o->{style}//{};
  my $w=num($o->{width}//100,'width'); my $h=num($o->{height}//($t =~ /^(pie|ring)$/?$w:100),'height'); die 'Invalid object dimensions' unless $w>0 && $h>0;
- $o={%$o,anchor=>'middle-center'} if $t eq 'ring' && ($o->{anchor}//'') eq 'center';
  ($x,$y)=Xplot::Typography::anchor($o,$x,$y,$w,$h);
  my $three=($o->{three_d}//'true') =~ /^(?:true|1)$/i; my $horizontal=($o->{orientation}//'vertical') eq 'horizontal'; die 'Invalid orientation' unless ($o->{orientation}//'vertical') =~ /^(vertical|horizontal)$/;
  my @seg; my $partial=!exists $o->{segments}; die 'Use either segments or z/zmax' if !$partial && (exists($o->{z}) || exists($o->{zmax}));
@@ -129,7 +130,8 @@ sub render {
    my $span=$sweep*$q;
    my $path=sector(@geom,$inner/$outer,$a,$a+$span);
    my $opacity=$partial ? 1 : ($o->{segments}[$i]{style}{fill_opacity}//1);
-   $opacity*=($s->{fill_opacity}//1);
+   die 'Invalid segment opacity' unless is_num($opacity) && $opacity>=0 && $opacity<=1;
+   $opacity*=num($s->{fill_opacity}//1,'fill_opacity');
    if (ref($fill) eq 'HASH' && ($fill->{type}//'') eq 'polar') {
     push @out,polar_fill($fill,$id,$path,\@geom,$a,$span,$f,$q,$opacity);
    } else {
