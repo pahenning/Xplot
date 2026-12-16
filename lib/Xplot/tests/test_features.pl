@@ -87,4 +87,11 @@ require "$FindBin::Bin/../../../FHEM/98_Xplot.pm";
  $main::FW_webArgs{padding_left}=-10;
  like((Xplot_HTTP())[1],qr/Invalid padding_left/,'HTTP validation');
 }
+my $cart=Xplot::Config::load('example_states');
+push @{$cart->{objects}},{type=>'text',x=>4,y=>0.5,text=>'Value',unit=>'$lastval{state} / $axismax{y}',rotate=>30,anchor=>'center'};
+my $annotation=svg(Xplot::Config::request_config($cart));
+like($annotation,qr/rotate\(30 [^>]+dominant-baseline="alphabetic"[^>]+>Value<tspan [^>]+>1 \/ 1\.1</,'Cartesian variables and shared baseline');
+my $web=Xplot::Config::load('example_spiderweb');
+push @{$web->{objects}},{type=>'text',n=>1,x=>2,text=>'Power',unit=>'W'};
+like(svg(Xplot::Config::request_config($web)),qr/Power<tspan [^>]+>W</,'radial unit');
 done_testing;
