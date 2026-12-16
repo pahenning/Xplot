@@ -110,6 +110,38 @@ sub calculate {
  my $legend_style=Xplot::Typography::merge($c->{style},$legend->{style});
  my $lf=Xplot::Typography::size($legend_style,12);
  my $symbol_on=$symbols =~ /\A(?:1|true)\z/i;
+ # Preserve automatic horizontal requirements before wrapping the legend
+ # at the requested width. Vertical requirements follow that wrapping.
+ my $layout=$req->{layout}//{};
+ my %metadata;
+ my %fixed;
+ for my $key (qw(plot_padding override_padding sync)) {
+  next unless exists $layout->{$key};
+  my $values=$layout->{$key};
+  die "Invalid layout.$key" unless ref($values) eq 'HASH';
+  for my $side (keys %$values) {
+   my $v=$values->{$side};
+   if ($key eq 'sync') {
+    die "Invalid sync $side" unless $side =~ /\A(horizontal|vertical)\z/ && defined($v) && !ref($v) && $v =~ /\S/;
+    $metadata{"sync-$side"}=$v;
+   } else {
+    die "Invalid padding_$side" unless exists($m{$side}) && is_num($v) && $v>=0;
+    $fixed{$side}=0+$v;
+    $metadata{"configured-padding-$side"}=fmt($v) if $key eq 'plot_padding';
+   }
+  }
+ }
+ my $apply=sub {
+  my ($side,$extra)=@_;
+  my $auto=$m{$side}-$extra;
+  $auto=0 if $auto<0;
+  $metadata{"padding-$side"}=fmt($auto);
+  return unless exists $fixed{$side};
+  die "Insufficient space for $side padding (need ".fmt($auto).")"
+    if $fixed{$side}+1e-6<$auto;
+  $m{$side}=$fixed{$side}+$extra;
+ };
+ $apply->($_,0) for qw(left right);
  my $avail=$w-$m{left}-$m{right};
  my $wrap=exists $legend->{wrap} ? $legend->{wrap} : 1;
  die 'Invalid legend wrap' unless defined($wrap) && !ref($wrap) && $wrap =~ /\A(?:0|1|true|false)\z/i;
@@ -165,6 +197,7 @@ sub calculate {
    $m{top}+=$space;
   }
  }
+ $apply->($_,$radius) for qw(top bottom);
  my $pw=$w-$m{left}-$m{right}; my $ph=$h-$m{top}-$m{bottom};
  die 'Margins exceed canvas' unless $pw>0 && $ph>0;
  my $frame_box={x=>$m{left}+0,y=>$m{top}+0,width=>$pw+0,height=>$ph+0};
@@ -192,6 +225,6 @@ sub calculate {
    $offset+=$extent{$name};
   }
  }
- return {axis_spacing=>{tick_labels=>$tick_gap+0,titles=>$title_gap+0},width=>$w+0,height=>$h+0,box=>{x=>$m{left}+0,y=>$m{top}+0,width=>$pw+0,height=>$ph+0},frame_box=>$frame_box,legend=>{position=>$position,symbols=>$symbol_on,rows=>\%rows,height=>$legend_height,row_height=>$lf+6,layout=>$arrangement,outside=>$outside, y=>$legend_y, top_inset=>$top_inset, shiftx=>$shiftx, shifty=>$shifty},placements=>\%placements,axes=>\%positions};
+ return {metadata=>\%metadata,axis_spacing=>{tick_labels=>$tick_gap+0,titles=>$title_gap+0},width=>$w+0,height=>$h+0,box=>{x=>$m{left}+0,y=>$m{top}+0,width=>$pw+0,height=>$ph+0},frame_box=>$frame_box,legend=>{position=>$position,symbols=>$symbol_on,rows=>\%rows,height=>$legend_height,row_height=>$lf+6,layout=>$arrangement,outside=>$outside, y=>$legend_y, top_inset=>$top_inset, shiftx=>$shiftx, shifty=>$shifty},placements=>\%placements,axes=>\%positions};
 }
 1;

@@ -81,7 +81,7 @@ sub interval_boundary {
 #-----------------------------------------------
 # Determine bar fill styling
 our $GRAD_SEQUENCE=0;
-sub object_dimensions {my ($o,$pw,$ph)=@_;my $mode=$o->{size}//'absolute';die 'Invalid size mode' unless $mode =~ /^(absolute|relative)$/;my $w=$o->{width}//100;my $h=$o->{height}//($o->{type} eq 'pie'?$w:100);die 'Missing media dimensions' if $o->{type} =~ /^(image|video)$/ && (!defined($o->{width})||!defined($o->{height}));if($mode eq 'relative'){die 'Invalid relative dimensions' unless is_num($w)&&is_num($h)&&$w>0&&$h>0&&$w<=1&&$h<=1;($w,$h)=($w*$pw,$h*$ph);}return ($w,$h);}
+sub object_dimensions {my ($o,$pw,$ph)=@_;my $mode=$o->{size}//'absolute';die 'Invalid size mode' unless $mode =~ /^(absolute|relative)$/;my $w=$o->{width}//100;my $h=$o->{height}//($o->{type} =~ /^(pie|ring)$/?$w:100);die 'Missing media dimensions' if $o->{type} =~ /^(image|video)$/ && (!defined($o->{width})||!defined($o->{height}));if($mode eq 'relative'){die 'Invalid relative dimensions' unless is_num($w)&&is_num($h)&&$w>0&&$h>0&&$w<=1&&$h<=1;($w,$h)=($w*$pw,$h*$ph);}return ($w,$h);}
 sub _pattern {
  my ($fill,$prefix,$rotation)=@_;
  require Xplot::Theme;
@@ -241,11 +241,13 @@ sub render {
  my $clip_id = "xplot-clip-$$-" . ++$CLIP_SEQUENCE;
  my $fb=$layout->{frame_box}//$b;
  my $innerbg=esc($req->{canvas}{plot_background}//'none');
- my @out=('<?xml version="1.0" encoding="UTF-8"?>','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'.fmt($w).'" height="'.fmt($h).'" viewBox="0 0 '.fmt($w).' '.fmt($h).'">','<rect width="100%" height="100%" fill="'.esc($req->{canvas}{background}//'none').'"/>','<defs><clipPath id="'.esc($clip_id).'"><rect x="'.fmt($left).'" y="'.fmt($top).'" width="'.fmt($pw).'" height="'.fmt($ph).'"'.$corner.'/></clipPath></defs>');
+ my $meta=$layout->{metadata}//{};
+ my $attrs=join '',map {' data-xplot-'.$_.'="'.esc($meta->{$_}).'"'} sort keys %$meta;
+ my @out=('<?xml version="1.0" encoding="UTF-8"?>','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'.fmt($w).'" height="'.fmt($h).'" viewBox="0 0 '.fmt($w).' '.fmt($h).'"'.$attrs.'>','<rect width="100%" height="100%" fill="'.esc($req->{canvas}{background}//'none').'"/>','<defs><clipPath id="'.esc($clip_id).'"><rect x="'.fmt($left).'" y="'.fmt($top).'" width="'.fmt($pw).'" height="'.fmt($ph).'"'.$corner.'/></clipPath></defs>');
  my $cs=$req->{canvas}{style};my $ts=Xplot::Typography::merge($cs,$req->{canvas}{title_style});my $fs=Xplot::Typography::size($ts,17);my $ty=$fs*1.4;
- if (!@xnames && !@ynames) {my $upper;for my $o (@{$req->{objects}}){next unless ($o->{type}//'') =~ /^(cylinder|pie|image|video)$/ && ($o->{coordinates}//'relative') eq 'relative';my ($ow,$oh)=object_dimensions($o,$pw,$ph);my (undef,$cy)=Xplot::Typography::anchor($o,$left+$pw*$o->{x},$top+$ph*(1-$o->{y}),$ow,$oh);my $u=$cy-$oh/2;if($o->{type} eq 'cylinder' && ref($o->{segments}) eq 'ARRAY' && ($o->{orientation}//'vertical') eq 'horizontal'){for my $p (@{$o->{segments}}){next unless defined $p->{text};my $ss=Xplot::Typography::merge($o->{style},$p->{style});my $sum=0;$sum+=$_->{z} for @{$o->{segments}};my $span=$sum?$ow*$p->{z}/$sum:0;if(Xplot::Typography::width($ss,$p->{text},12)+4>$span || ($p->{text_position}//$o->{text_position}//'auto') =~ /^(top|outside)$/){my $v=$cy-$oh/2-Xplot::Typography::size($ss,12)*1.3-3;$u=$v if $v<$u;}}}
+ if (!@xnames && !@ynames) {my $upper;for my $o (@{$req->{objects}}){next unless ($o->{type}//'') =~ /^(cylinder|pie|ring|image|video)$/ && ($o->{coordinates}//'relative') eq 'relative';my ($ow,$oh)=object_dimensions($o,$pw,$ph);my (undef,$cy)=Xplot::Typography::anchor($o,$left+$pw*$o->{x},$top+$ph*(1-$o->{y}),$ow,$oh);my $u=$cy-$oh/2;if($o->{type} eq 'cylinder' && ref($o->{segments}) eq 'ARRAY' && ($o->{orientation}//'vertical') eq 'horizontal'){for my $p (@{$o->{segments}}){next unless defined $p->{text};my $ss=Xplot::Typography::merge($o->{style},$p->{style});my $sum=0;$sum+=$_->{z} for @{$o->{segments}};my $span=$sum?$ow*$p->{z}/$sum:0;if(Xplot::Typography::width($ss,$p->{text},12)+4>$span || ($p->{text_position}//$o->{text_position}//'auto') =~ /^(top|outside)$/){my $v=$cy-$oh/2-Xplot::Typography::size($ss,12)*1.3-3;$u=$v if $v<$u;}}}
   $u-=Xplot::Typography::size($o->{style}//{},12)+4
-    if $o->{type} =~ /^(pie|cylinder)$/ && length($o->{title}//'');
+    if $o->{type} =~ /^(pie|ring|cylinder)$/ && length($o->{title}//'');
   $upper=$u if !defined($upper)||$u<$upper;} $ty=$upper-$fs*.5 if defined($upper) && $upper-$fs*.5>$fs;}
 
  push @out,'<rect x="'.fmt($fb->{x}).'" y="'.fmt($fb->{y}-$radius).'" width="'.fmt($fb->{width}).'" height="'.fmt($fb->{height}+2*$radius).'"'.$corner.' fill="'.$innerbg.'"/>';
@@ -362,7 +364,7 @@ sub render {
   if ($type eq 'spiderweb') {my $sig=join("\x1e",map {defined($_)?$_:''} @$o{qw(axes radius)},$o->{min}//0,$o->{scale_axis}//1,$o->{intervals}//5,@{$o->{axis_labels}//[]}); die 'Inconsistent spiderweb axes in viewport' if defined($web_signature) && $web_signature ne $sig; push @out,spiderweb($o,$layout->{box},$clip_id,$req->{datasets}{$o->{dataset}},!defined($web_signature));$web_signature=$sig;next;}
   my $c=$coords->{$o->{coordinates}//'main'}//{}; my ($xr,$yr)=($ranges->{$c->{x_axis}//'x'},$ranges->{$c->{y_axis}//'y'});
   my $sx=sub { $map_axis_x->($_[0],$c->{x_axis}//'x') }; my $sy=sub { $map_axis_y->($_[0],$c->{y_axis}//'y') };
-  if ($type =~ /^(?:image|video|cylinder|pie)$/) {
+  if ($type =~ /^(?:image|video|cylinder|pie|ring)$/) {
    my ($x,$y)=@$o{qw(x y)}; die 'Invalid object coordinates' unless is_num($x)&&is_num($y);
    if (($o->{coordinates}//'relative') eq 'relative') {die 'Invalid relative coordinates' unless $x>=0&&$x<=1&&$y>=0&&$y<=1;($x,$y)=($left+$pw*$x,$top+$ph*(1-$y));}
    else {die 'Unknown object coordinates' unless $coords->{$o->{coordinates}};($x,$y)=($sx->($x),$sy->($y));}
@@ -381,9 +383,17 @@ sub render {
     ($x,$y)=($left+$pw/2+$r*cos($t),$top+$ph/2+$r*sin($t));
    } else {die 'Invalid annotation coordinates' unless is_num($o->{x}) && is_num($o->{y}); ($x,$y)=($sx->($o->{x}),$sy->($o->{y}));} my $st=$o->{style}//{};
    if ($type ne 'text') {my (undef,$shape,$size)=split /:/,$type; $size//=$o->{size}//3;die 'Invalid point size' unless is_num($size)&&$size>=0;push @out,point_symbol([$x,$y],$shape//'circle',$size,$st->{fill}//$color,$a);next;}
-   my $anchor=$o->{anchor}//'middle-center';die 'Invalid text anchor' unless $anchor =~ /^(top|middle|bottom)-(left|center|right)$/;my ($v,$h)=($1,$2);my %ha=(left=>'start',center=>'middle',right=>'end');my %va=(top=>'hanging',middle=>'central',bottom=>'text-after-edge');
+   my $anchor=$o->{anchor}//'middle-center';$anchor='middle-center' if $anchor eq 'center';die 'Invalid text anchor' unless $anchor =~ /^(top|middle|bottom)-(left|center|right)$/;my ($v,$h)=($1,$2);my %ha=(left=>'start',center=>'middle',right=>'end');my %va=(top=>'hanging',middle=>'central',bottom=>'text-after-edge');
    my $size=$st->{font_size}//12;my $rot=$o->{rotate}//0;die 'Invalid text size or rotation' unless is_num($size)&&$size>0&&is_num($rot);die 'Missing text' unless defined($o->{text})&&!ref($o->{text});
-   push @out,'<text x="'.fmt($x).'" y="'.fmt($y).'" transform="rotate('.fmt($rot).' '.fmt($x).' '.fmt($y).')" text-anchor="'.$ha{$h}.'" dominant-baseline="'.$va{$v}.'" font-size="'.fmt($size).'" font-family="'.esc($st->{font_family}//'sans-serif').'" font-weight="'.esc($st->{font_weight}//'normal').'" font-style="'.esc($st->{font_style}//'normal').'" fill="'.esc($st->{text_fill}//$st->{fill}//$color).'" fill-opacity="'.fmt($st->{text_opacity}//$st->{fill_opacity}//1).'">'.esc($o->{text}).'</text>';next;
+   die 'Invalid unit' if ref $o->{unit};
+   # librsvg applies hanging/central to each font size individually.
+   # Offset the whole text chunk once on a common alphabetic baseline.
+   my %offset=(top=>.8,middle=>.35,bottom=>-.2);
+   my $baseline=length($o->{unit}//'')
+     ? 'dominant-baseline="alphabetic" dy="'.fmt($offset{$v}*$size).'"'
+     : 'dominant-baseline="'.$va{$v}.'"';
+   my $unit=length($o->{unit}//'') ? '<tspan dx="'.fmt(.15*$size).'" font-size="'.fmt(.5*$size).'">'.esc($o->{unit}).'</tspan>' : '';
+   push @out,'<text x="'.fmt($x).'" y="'.fmt($y).'" transform="rotate('.fmt($rot).' '.fmt($x).' '.fmt($y).')" text-anchor="'.$ha{$h}."\" ".$baseline.' font-size="'.fmt($size).'" font-family="'.esc($st->{font_family}//'sans-serif').'" font-weight="'.esc($st->{font_weight}//'normal').'" font-style="'.esc($st->{font_style}//'normal').'" fill="'.esc($st->{text_fill}//$st->{fill}//$color).'" fill-opacity="'.fmt($st->{text_opacity}//$st->{fill_opacity}//1).'">'.esc($o->{text}).$unit.'</text>';next;
   }
   if ($type eq 'hline' || $type eq 'vline') {
    my ($x1,$y1,$x2,$y2);
@@ -530,7 +540,7 @@ sub render {
      }
      my $anchor=$side eq 'right' ? ' text-anchor="end"' : '';
      $txtx=$x+$entry->{width}-12 if $side eq 'right';
-     push @out,'<text'.$anchor.' x="'.fmt($txtx).'" y="'.fmt($ly+$ri*($leg->{row_height}//18)).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$req->{legend}{style}),12,$color).'>'.esc($entry->{label}).'</text>';
+     push @out,'<text'.$anchor.' x="'.fmt($txtx).'" y="'.fmt($ly+$ri*($leg->{row_height}//18)).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$req->{legend}{style},{text_fill=>$o->{style}{legend_text_fill}}),12,$color).'>'.esc($entry->{label}).'</text>';
      push @out,'</g>' if $panel;
      $x+=$entry->{width};
     }
