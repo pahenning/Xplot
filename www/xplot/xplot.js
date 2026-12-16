@@ -126,7 +126,12 @@ function readLayout(m,svg,external){
       need[side]=Math.max(Number(get('padding-'+side)),Number(get('configured-padding-'+side)));
     }
   }
-  if(!names.horizontal&&!names.vertical){forgetLayout(m);return;}
+  if(!names.horizontal&&!names.vertical){
+    const restore=Object.keys(m.padding||{}).length>0;
+    forgetLayout(m);
+    if(restore){m.layoutDue=true;m.schedule();}
+    return;
+  }
   const doc=m.ownerDocument;
   if(!layouts.has(doc))layouts.set(doc,{members:new Set()});
   const batch=m.layoutBatch=layouts.get(doc);
@@ -135,10 +140,12 @@ function readLayout(m,svg,external){
   m.layoutNeed=need;
   if(!m.layoutResize && typeof ResizeObserver!=='undefined'){
     m.layoutResize=new ResizeObserver(()=>{if(m.layoutBatch)queueLayout(m.layoutBatch,true);});
-    m.layoutResize.observe(m);
+    m.layoutResize.observe(m.hostElement||m);
   }
   queueLayout(batch,external);
 }
+// FHEMWEB keeps its own navigation and transport, sharing the same layout batch.
+window.XplotLayout={readLayout,forgetLayout};
 class XplotView extends HTMLElement {
   static get observedAttributes(){return ['device','base','width','height','device-link','refresh','sync-horizontal','sync-vertical'];}
   base(){return (this.getAttribute('base')||document.querySelector('meta[name="fhemweb_url"]')?.content||'/fhem').replace(/\/+$/,'');}
@@ -150,9 +157,7 @@ class XplotView extends HTMLElement {
       const membership=name.startsWith('sync-');
       const svg=membership&&this.querySelector('svg');
       if(svg&&this.last&&!this.loading&&!this.group?.busy){
-        const hadPadding=Object.keys(this.padding||{}).length>0;
         readLayout(this,svg,true);
-        if(hadPadding&&!this.layoutBatch)this.layoutDue=true;
       }else{
         forgetLayout(this);
         if(!membership)this.leave();
