@@ -565,7 +565,12 @@ enthält die YAML-Reservierung, falls vorhanden. `data-xplot-sync-horizontal`
 und `data-xplot-sync-vertical` enthalten die optionalen YAML-Gruppen.
 Der Server kennt keine anderen Gruppenmitglieder.
 
-### HTML und FTUI3
+### FHEMWEB, HTML und FTUI3
+
+In der FHEMWEB-Raum- und Detailansicht wertet Xplot die YAML-Gruppen
+automatisch aus. Dazu lädt FHEMWEB `xplot.js` und `navigation.js`.
+Die Ausrichtung ist unabhängig von der Navigationsgruppe. Beim Aktualisieren
+der Installation müssen beide Skripte und `98_Xplot.pm` zusammenpassen.
 
 Für das eigenständige Beispiel `www/xplot/example_sync.html` in FHEM
 die folgenden Geräte anlegen und die HTML-Datei neben `xplot.js` über
