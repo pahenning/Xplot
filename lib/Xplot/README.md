@@ -431,3 +431,187 @@ are independent of scaling. Use block mappings as shown for YAML::Tiny.
 clear the anchored object, its depth and segment labels. Leave room inside
 the canvas for the text. A centered title ignores the gap and fill level.
 Omit `title` to draw no title. `label` still controls the legend entry.
+
+## Synchronisierte Plotrahmen
+
+### Einheiten und Legendenfarben
+
+In `www/xplot/example_units.xplot` stehen zwei relative Textobjekte. Bei
+`type: text` ergänzt `unit: '°C'` den Text um ein SVG-`tspan` mit halber
+Schriftgröße und 0,15 em Abstand in der Größe des Haupttexts. Schriftfamilie,
+Gewicht, Stil, Farbe, Grundlinie und Rotation gelten gemeinsam. `text` und
+`unit` unterstützen dieselben Variablen. Eine fehlende oder leere Einheit
+lässt die bisherige Darstellung unverändert.
+
+`anchor` kombiniert `top`, `middle` oder `bottom` mit `left`, `center` oder
+`right`, etwa `bottom-right`. `center` entspricht `middle-center`. Der
+Bezugspunkt gilt für den gesamten Text an kartesischen, relativen oder
+radialen Positionen. Bei gemischten Schriftgrößen verschiebt Xplot die
+gemeinsame Grundlinie um 0,8, 0,35 bzw. −0,2 em. Die genauen Glyphenränder
+hängen von der verfügbaren Schrift ab.
+
+`www/xplot/example_legend_colors.xplot` zeigt `style.legend_text_fill` am
+jeweiligen Plotobjekt. RGB-Hexwerte, Farbnamen und Aliase des gewählten
+Themes überschreiben die Legendentextfarbe für diesen Eintrag. Symbol,
+Kurvenfarbe, Klickverhalten und Reihenfolge bleiben erhalten. Ohne Angabe
+greift die bisherige Farbwahl.
+
+### Ringe und Winkelverläufe
+
+```yaml
+objects:
+  - type: ring
+    x: 0.5
+    y: 0.5
+    width: 200
+    height: 180
+    inner_radius: 70
+    outer_radius: 100
+    start_angle: -135
+    sweep_angle: 270
+    z: 75
+    zmax: 100
+    empty_fill: lightgray
+    title: Leistung
+    style:
+      stroke: navy
+      width: 1
+      fill: angularHeat
+```
+
+* `x` und `y` sind standardmäßig relativ. Alternativ benennt `coordinates`
+  ein Koordinatensystem. `width` (100) und `height` (wie `width`) bezeichnen
+  die nominalen Durchmesser in Pixeln. `size: relative` verwendet Anteile der
+  Plotfläche. Die neun Anker wie beim Text beziehen sich auf das nominale
+  Rechteck. Die Vorgabe ist die Mitte. So bleiben Ringe konzentrisch.
+* Beide Radien sind Prozentwerte der jeweiligen Halbachse. Es gilt
+  `0 <= inner_radius < outer_radius <= 100`. Die Vorgaben sind 70 und 100.
+  Mit Innenradius 0 entsteht ein Kreissektor oder eine gefüllte Ellipse.
+  `start_angle` beginnt standardmäßig bei 0° an der Zwölf. `sweep_angle`
+  reicht von −360° bis +360° ohne 0°. Positive Werte laufen im Uhrzeigersinn,
+  die Vorgabe ist 360°. Zahlen unterstützen die üblichen Ausdrücke.
+* Entweder bestimmen `z` und `zmax` den Anteil (0 ≤ z ≤ zmax, zmax > 0),
+  oder `segments` verteilt den Winkel in Listenreihenfolge proportional zu
+  den nichtnegativen `z`-Werten mit positiver Summe. `empty_fill` färbt den
+  Rest bei Teilfüllung und ist standardmäßig transparent.
+* Segmente können `text` und `style` enthalten. `text_position: auto` setzt
+  kurze Beschriftungen aufrecht in die Ringmitte des Segments und weicht bei
+  Platzmangel nach außen aus. `inside` und `outside` erzwingen die Position.
+  Bei vielen schmalen Segmenten kurze Texte verwenden und Platz am Rand lassen.
+  Titel unterstützen `title_position` (top, bottom, left, right, center)
+  und `title_gap` (4). Für Füllung, Kontur und Schrift gelten die Pie-Stile.
+* `style.fill` akzeptiert bei `ring` und `pie` auch `type: polar`.
+  Beispiel für einen Verlauf innerhalb eines Segments
+  ```yaml
+  style:
+    fill:
+      type: polar
+      scope: element
+      stops:
+        - [0, green, 0.4]
+        - [0.5, yellow]
+        - [1, red]
+  ```
+  Die Stopps sind aufsteigend von 0 bis 1 angeordnet. Der optionale dritte
+  Wert gibt die Deckkraft von 0 bis 1 an. `scope: element` (Vorgabe) spannt
+  den Verlauf über jedes Segment. `scope: object` verwendet den gesamten
+  Öffnungswinkel. Bei 30 % Füllstand sieht man dann die ersten 30 %.
+  Die Richtung folgt dem Vorzeichen des Winkels. Benannte Verläufe stehen
+  unter `themes.<theme>.gradients` in `www/xplot/themes.yaml`, z. B.
+  `angularHeat` im Theme `default`. Polare Pies werden flach gezeichnet.
+  Xplot interpoliert Farbe und Deckkraft in bis zu 256 angrenzenden
+  SVG-Sektoren pro Segment. Die Kontur folgt nach der Füllung. Bei starker
+  Vergrößerung können Farbstufen sichtbar werden.
+
+`www/xplot/example_rings.xplot` kombiniert drei konzentrische Ringe,
+beschriftete Segmente, ein gegenläufiges Gauge mit transparentem Verlauf
+und ein Kreisdiagramm.
+
+### Abstände im Einzelplot
+
+```yaml
+layout:
+  plot_padding:
+    left: 100
+    right: 80
+    top: 50
+    bottom: 90
+  sync:
+    horizontal: column1
+    vertical: row1
+```
+
+Jede Seite ist optional und bezeichnet den gesamten Abstand vom Canvasrand
+zur Rahmenlinie in SVG-Einheiten. Xplot berechnet zuerst den Eigenbedarf
+aus Achsen, Beschriftungen, Titel und den bisherigen `layout.margins`.
+Die verfügbare Breite nach Anwendung von links und rechts bestimmt den
+Legendenumbruch. Außenlegenden erhöhen den vertikalen Bedarf, Innenlegenden
+reservieren innerhalb des Rahmens Platz. Achsen-`padding` bleibt ein
+separater Innenabstand. Bei abgerundeten Rahmen zählt die sichtbare Kante.
+Die automatischen Abstände gelten für ausgelassene Seiten und als
+Platzbedarf für feste Seiten. Negative, nicht endliche oder zu kleine
+Vorgaben und nicht positive Restflächen führen zu einer Fehlermeldung.
+Für Raster mit mehreren Viewports oder expliziten Zeilen/Spalten lehnt
+die Engine diese Optionen ab. Die Ausrichtung ist für einen einzelnen
+kartesischen Standard-Viewport `main` vorgesehen.
+
+`/fhem/Xplot_render?dev=A&format=svg&padding_left=120&padding_top=60`
+überschreibt nur die genannten Seiten. `padding_right` und `padding_bottom`
+funktionieren ebenso für SVG, JSON und PNG. Die Werte gelten für diesen
+Aufruf und durchlaufen dieselbe Prüfung. Die SVG-Wurzel liefert für jede
+Seite `data-xplot-padding-left`, `-right`, `-top`, `-bottom` (jeweils mit
+Präfix `data-xplot-padding`). `data-xplot-configured-padding-<Seite>`
+enthält die YAML-Reservierung, falls vorhanden. `data-xplot-sync-horizontal`
+und `data-xplot-sync-vertical` enthalten die optionalen YAML-Gruppen.
+Der Server kennt keine anderen Gruppenmitglieder.
+
+### FHEMWEB, HTML und FTUI3
+
+In der FHEMWEB-Raum- und Detailansicht wertet Xplot die YAML-Gruppen
+automatisch aus. Dazu lädt FHEMWEB `xplot.js` und `navigation.js`.
+Die Ausrichtung ist unabhängig von der Navigationsgruppe. Beim Aktualisieren
+der Installation müssen beide Skripte und `98_Xplot.pm` zusammenpassen.
+
+Für das eigenständige Beispiel `www/xplot/example_sync.html` in FHEM
+die folgenden Geräte anlegen und die HTML-Datei neben `xplot.js` über
+denselben Webserver bereitstellen.
+
+```text
+define A Xplot example_sync_A
+define B Xplot example_sync_B
+define C Xplot example_sync_C
+define D Xplot example_sync_D
+define E Xplot example_sync_E
+define F Xplot example_sync_F
+```
+
+In FTUI3 das Modul einmal laden und die Elemente z. B. in einer Spalte
+übereinander platzieren. Pfad und `base` an die eigene Installation anpassen.
+
+```html
+<script type="module" src="/fhem/xplot/xplot.js"></script>
+<xplot-view device="A" base="/fhem" width="400" height="280"
+  sync-horizontal="column1" sync-vertical="" refresh="60"></xplot-view>
+<xplot-view device="C" base="/fhem" width="400" height="230"
+  sync-horizontal="column1" sync-vertical="" refresh="90"></xplot-view>
+```
+
+Jedes HTML-Attribut ersetzt nur die entsprechende YAML-Gruppe. Ein leeres
+Attribut deaktiviert diese Richtung. Gruppen sind je Dokument und Richtung
+getrennt. Spalten benötigen gleiche dargestellte Breite, gleichen linken
+Ursprung und dieselbe horizontale Skalierung. Zeilen benötigen entsprechende
+Höhen, Oberkanten und vertikale Skalierung. Bei inkompatiblen Abmessungen
+entfällt der Abgleich der betroffenen Richtung. Auch Navigationsleisten
+oberhalb des SVG beeinflussen die Oberkante. Gleiche Zeitpunkte liegen
+bei identischen Zeitgrenzen, gleicher X-Achsenskalierung und gleichem
+innerem Achsenabstand übereinander.
+
+Pro Browserframe bestimmt die Komponente je Seite das Maximum aus
+Eigenbedarf und YAML-Reservierungen. Abweichende Seiten beider Richtungen
+gehen zusammen in den nächsten Request. Änderungen des Eigenbedarfs können
+die Reservierungen auch verkleinern. Pro Komponente sind bis zu vier
+Korrekturrunden zwischen externen Aktualisierungen vorgesehen. Bei
+Platzfehlern versucht sie einmal die automatische Berechnung ohne Overrides.
+Ein fehlgeschlagener Abruf blockiert die anderen Plots nicht. Daten,
+Navigation, Zoom, Skalierung, Sichtbarkeit und Refresh bleiben unabhängig
+von diesen Gruppen. Bestehende Navigationsgruppen gelten weiterhin.

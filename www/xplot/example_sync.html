@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Xplot – sechs unabhängige Ansichten</title>
+<script type="module" src="./xplot.js"></script>
+<main style="display:grid;grid-template-columns:400px 500px;gap:12px">
+  <xplot-view device="A" width="400" height="280"></xplot-view>
+  <xplot-view device="B" width="500" height="280"></xplot-view>
+  <xplot-view device="C" width="400" height="230" sync-vertical="row2"></xplot-view>
+  <xplot-view device="D" width="500" height="230" sync-vertical="row2"></xplot-view>
+  <xplot-view device="E" width="400" height="200" sync-vertical="row3" sync-horizontal="column1"></xplot-view>
+  <xplot-view device="F" width="500" height="200" sync-vertical="row3" sync-horizontal="column2"></xplot-view>
+</main>
+</html>

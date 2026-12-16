@@ -273,6 +273,9 @@ sub Xplot_Render {
     }
     die "Navigation disabled\n" if $options->{public} && defined($range) && !$settings;
     my $req=Xplot_Request($name,$range,$now,$cfg,$options->{public});
+    if ($options->{padding} && %{$options->{padding}}) {
+      $req->{layout}={%{$req->{layout}//{}},override_padding=>$options->{padding}};
+    }
     my ($w,$h)=@{$options}{qw(width height)};
     if (defined($w) || defined($h)) {
       my ($ow,$oh)=@{$req->{canvas}}{qw(width height)};
@@ -350,7 +353,7 @@ sub Xplot_FW_detail {
     }
   }
   my $base=Xplot::SVG::esc($FW_ME//'/fhem');
-  my $script='<script src="'.$base.'/xplot/navigation.js?v=30fixed7" defer="defer"></script>';
+  my $script=join '',map {'<script type="module" src="'.$base.'/xplot/'.$_.'?v=sync2"></script>'} qw(xplot.js navigation.js);
   return $script.'<div class="xplot" data-xplot-device="'.Xplot::SVG::esc($name).
     '" data-xplot-base="'.$base.'" style="max-width:100%;min-height:40px" aria-busy="true">Loading plot...</div>';
 }
@@ -370,7 +373,9 @@ sub Xplot_showLog {
       $range =~ s/_/ /g;
       Xplot::Range::bounds($range,$now);
     }
-    Xplot_Render($name,$range,$now,1,$FW_chash && $FW_chash->{isChild});
+    my %padding=map { $_=>$FW_webArgs{"padding_$_"} }
+      grep {exists $FW_webArgs{"padding_$_"}} qw(left right top bottom);
+    Xplot_Render($name,$range,$now,1,$FW_chash && $FW_chash->{isChild},{padding=>\%padding});
   };
   if ($@ || !$result) {
     my $error=$@ || 'Unknown render error';
@@ -385,7 +390,7 @@ sub Xplot_HTTP {
   my ($arg)=@_;
   my @response=eval {
     my %q=%FW_webArgs;
-    my %allowed=map {$_=>1} qw(dev format range offset now width height device_link fwcsrf);
+    my %allowed=map {$_=>1} qw(dev format range offset now width height device_link fwcsrf padding_left padding_right padding_top padding_bottom);
     die "Unknown HTTP parameter\n" if grep {!$allowed{$_}} keys %q;
     my $name=$q{dev}//'';
     die "Unknown Xplot device\n" unless $defs{$name} && ($defs{$name}{TYPE}//'') eq 'Xplot';
@@ -403,7 +408,8 @@ sub Xplot_HTTP {
       $now//=time; die "Invalid navigation anchor\n" unless $now =~ /\A\d{1,12}\z/ && $now<=time;
       $range.=" $offset"; Xplot::Range::bounds($range,$now);
     }
-    my $r=Xplot_Render($name,$range,$now,$q{device_link}//0,$FW_chash && $FW_chash->{isChild},{public=>1,width=>$q{width},height=>$q{height}});
+    my %padding=map { $_=>$q{"padding_$_"} } grep {exists $q{"padding_$_"}} qw(left right top bottom);
+    my $r=Xplot_Render($name,$range,$now,$q{device_link}//0,$FW_chash && $FW_chash->{isChild},{public=>1,padding=>\%padding,width=>$q{width},height=>$q{height}});
     die (($r->{error}{message}//'Render failed')."\n") unless $r->{success};
     return ('application/json; charset=UTF-8',JSON::PP->new->ascii->encode($r)) if $format eq 'json';
     my $svg=$r->{output}{content};

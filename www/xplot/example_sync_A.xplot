@@ -1,0 +1,62 @@
+api_version: 1
+canvas:
+  width: 400
+  height: 280
+  title: Kanal A
+sources:
+  state:
+    type: array
+    columns: [x, y]
+    rows:
+      - [0, Off]
+      - [2, On]
+      - [5, Off]
+      - [8, On]
+      - [10, On]
+    map:
+      'Off': 0
+      'On': 1
+axes:
+  x:
+    type: linear
+    range:
+      min: 0
+      max: 10
+  y:
+    label: Status
+    type: linear
+    range:
+      min: -0.1
+      max: 1.1
+    ticks:
+      - [0, 'Off']
+      - [1, 'On']
+coordinates:
+  main:
+    x_axis: x
+    y_axis: y
+legend:
+  position: bottom
+  outside: true
+  symbols: true
+interaction:
+  legend: true
+objects:
+  - type: steps
+    dataset: state
+    label: Switch
+    style:
+      stroke: gold
+      legend_text_fill: navy
+  - type: points
+    dataset: state
+    label: Samples
+    style:
+      stroke: cyan
+      legend_text_fill: '#502030'
+layout:
+  plot_padding:
+    left: 92
+  sync:
+    horizontal: column1
+    vertical: row1

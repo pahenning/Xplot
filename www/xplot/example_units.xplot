@@ -1,0 +1,26 @@
+api_version: 1
+canvas:
+  width: 400
+  height: 200
+objects:
+  - type: text
+    coordinates: relative
+    x: 0.1
+    y: 0.7
+    text: 23
+    unit: °C
+    anchor: top-left
+    style:
+      font_size: 32
+      font_weight: bold
+  - type: text
+    coordinates: relative
+    x: 0.9
+    y: 0.3
+    text: 40
+    unit: '%'
+    rotate: -25
+    anchor: bottom-right
+    style:
+      font_size: 24
+      font_style: italic
