@@ -98,6 +98,8 @@ sub _render_dispatch {
  my $vps=$req->{viewports}//{main=>{layout=>'auto'}};
  die 'Viewports must be a nonempty hash' unless ref($vps) eq 'HASH' && %$vps;
  return _render($req) if keys(%$vps)==1 && exists($vps->{main}) && !exists($vps->{main}{row}) && !exists($vps->{main}{column});
+ die 'Padding and sync require a single main viewport'
+   if grep {exists $req->{layout}{$_}} qw(plot_padding override_padding sync);
  die 'Transforms not implemented yet' if @{$req->{transforms}//[]};
  my $coords=$req->{coordinates}//{main=>{type=>'cartesian',viewport=>'main',x_axis=>'x',y_axis=>'y'}};
  my $axes=$req->{axes}//{}; my $datasets=$req->{datasets}//{};

@@ -55,4 +55,36 @@ png($l);
 like($l,qr/<text [^>]*fill="#000080"[^>]*>Switch</,'named legend color');
 like($l,qr/<text [^>]*fill="#502030"[^>]*>Samples</,'hex legend color');
 like($l,qr/data-xplot-legend="[^"]+">\s*<line [^>]*stroke="#FFD700"/,'symbol independent');
+my $req=Xplot::Config::request('example_states');
+my $auto=svg($req);
+my %fixed=(left=>100,right=>60,top=>40,bottom=>80);
+for my $side (keys %fixed) {
+ $req->{layout}={plot_padding=>{$side=>$fixed{$side}}};
+ my $s=svg($req);
+ my ($value)=$auto=~/data-xplot-padding-$side="([^"]+)"/;
+ like($s,qr/data-xplot-padding-$side="$value"/,"intrinsic $side");
+ like($s,qr/data-xplot-configured-padding-$side="$fixed{$side}"/,"reservation $side");
+}
+$req->{layout}={plot_padding=>\%fixed,sync=>{horizontal=>'c',vertical=>'r'},override_padding=>{left=>110}};
+my $fixed=svg($req);
+like($fixed,qr/<rect x="110" y="40" width="480" height="120"/,'absolute boundaries');
+like($fixed,qr/data-xplot-sync-horizontal="c" data-xplot-sync-vertical="r"/,'groups');
+png($fixed);
+for (-1,'NaN','1e400',600,1) {
+ $req->{layout}{override_padding}{left}=$_;
+ ok(!Xplot::Engine::render($req)->{success},"reject $_");
+}
+require "$FindBin::Bin/../../../FHEM/98_Xplot.pm";
+{
+ no warnings qw(once redefine);
+ local $main::defs{P}={TYPE=>'Xplot',SOURCE_TYPE=>'config',SOURCE_CONFIG=>'example_states'};
+ local *main::AttrVal=sub {$_[2]};
+ local *main::Log3=sub {};
+ local %main::FW_webArgs=(dev=>'P',padding_left=>110);
+ like((Xplot_HTTP())[1],qr/<rect x="110"/,'HTTP override');
+ $main::FW_webArgs{format}='png';
+ is((Xplot_HTTP())[0],'image/png','HTTP PNG');
+ $main::FW_webArgs{padding_left}=-10;
+ like((Xplot_HTTP())[1],qr/Invalid padding_left/,'HTTP validation');
+}
 done_testing;
