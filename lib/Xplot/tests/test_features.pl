@@ -1,0 +1,35 @@
+use strict;
+use warnings;
+use Test::More;
+use FindBin;
+use File::Temp qw(tempdir);
+use Xplot::Engine;
+use Xplot::Config;
+use Xplot::PNG;
+local $Xplot::Config::DIRECTORY="$FindBin::Bin/../../../www/xplot";
+my $dir=tempdir(CLEANUP=>1);
+sub svg {
+ my $r=Xplot::Engine::render(shift);
+ die explain $r unless $r->{success};
+ return $r->{output}{content};
+}
+sub png {
+ my $s=shift;
+ Xplot::PNG::convert($s,"$dir/test.png");
+ ok(-s "$dir/test.png",'PNG rendered');
+}
+my $u=Xplot::Config::request('example_units');
+png(svg($u));
+my $o=$u->{objects}[0];
+pop @{$u->{objects}};
+for my $v (qw(top middle bottom)) {
+ for my $h (qw(left center right)) {
+  $o->{anchor}="$v-$h";
+  like(svg($u),qr/23<tspan dx="4.8" font-size="16"/,$o->{anchor});
+ }
+}
+$o->{unit}='';
+my $empty=svg($u);
+delete $o->{unit};
+is(svg($u)=~s/xplot-clip-\d+-\d+/xplot/gr,$empty=~s/xplot-clip-\d+-\d+/xplot/gr,'empty unit');
+done_testing;

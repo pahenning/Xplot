@@ -381,9 +381,11 @@ sub render {
     ($x,$y)=($left+$pw/2+$r*cos($t),$top+$ph/2+$r*sin($t));
    } else {die 'Invalid annotation coordinates' unless is_num($o->{x}) && is_num($o->{y}); ($x,$y)=($sx->($o->{x}),$sy->($o->{y}));} my $st=$o->{style}//{};
    if ($type ne 'text') {my (undef,$shape,$size)=split /:/,$type; $size//=$o->{size}//3;die 'Invalid point size' unless is_num($size)&&$size>=0;push @out,point_symbol([$x,$y],$shape//'circle',$size,$st->{fill}//$color,$a);next;}
-   my $anchor=$o->{anchor}//'middle-center';die 'Invalid text anchor' unless $anchor =~ /^(top|middle|bottom)-(left|center|right)$/;my ($v,$h)=($1,$2);my %ha=(left=>'start',center=>'middle',right=>'end');my %va=(top=>'hanging',middle=>'central',bottom=>'text-after-edge');
+   my $anchor=$o->{anchor}//'middle-center';$anchor='middle-center' if $anchor eq 'center';die 'Invalid text anchor' unless $anchor =~ /^(top|middle|bottom)-(left|center|right)$/;my ($v,$h)=($1,$2);my %ha=(left=>'start',center=>'middle',right=>'end');my %va=(top=>'hanging',middle=>'central',bottom=>'text-after-edge');
    my $size=$st->{font_size}//12;my $rot=$o->{rotate}//0;die 'Invalid text size or rotation' unless is_num($size)&&$size>0&&is_num($rot);die 'Missing text' unless defined($o->{text})&&!ref($o->{text});
-   push @out,'<text x="'.fmt($x).'" y="'.fmt($y).'" transform="rotate('.fmt($rot).' '.fmt($x).' '.fmt($y).')" text-anchor="'.$ha{$h}.'" dominant-baseline="'.$va{$v}.'" font-size="'.fmt($size).'" font-family="'.esc($st->{font_family}//'sans-serif').'" font-weight="'.esc($st->{font_weight}//'normal').'" font-style="'.esc($st->{font_style}//'normal').'" fill="'.esc($st->{text_fill}//$st->{fill}//$color).'" fill-opacity="'.fmt($st->{text_opacity}//$st->{fill_opacity}//1).'">'.esc($o->{text}).'</text>';next;
+   die 'Invalid unit' if ref $o->{unit};
+   my $unit=length($o->{unit}//'') ? '<tspan dx="'.fmt(.15*$size).'" font-size="'.fmt(.5*$size).'">'.esc($o->{unit}).'</tspan>' : '';
+   push @out,'<text x="'.fmt($x).'" y="'.fmt($y).'" transform="rotate('.fmt($rot).' '.fmt($x).' '.fmt($y).')" text-anchor="'.$ha{$h}.'" dominant-baseline="'.$va{$v}.'" font-size="'.fmt($size).'" font-family="'.esc($st->{font_family}//'sans-serif').'" font-weight="'.esc($st->{font_weight}//'normal').'" font-style="'.esc($st->{font_style}//'normal').'" fill="'.esc($st->{text_fill}//$st->{fill}//$color).'" fill-opacity="'.fmt($st->{text_opacity}//$st->{fill_opacity}//1).'">'.esc($o->{text}).$unit.'</text>';next;
   }
   if ($type eq 'hline' || $type eq 'vline') {
    my ($x1,$y1,$x2,$y2);
