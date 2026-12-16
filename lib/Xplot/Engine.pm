@@ -76,7 +76,7 @@ sub _data_type {
 }
 #-----------------------------------------------
 # Check supported object types
-sub _supported_type { my ($t)=@_; return _data_type($t) || (defined($t) && $t =~ /\A(?:hline|vline|rect|spiderweb|image|video|cylinder|pie|text|point(?::(?:diamond|circle|square|triangleup|triangledown|plus|cross|minus)(?::[0-9.]+)?)?)\z/); }
+sub _supported_type { my ($t)=@_; return _data_type($t) || (defined($t) && $t =~ /\A(?:hline|vline|rect|spiderweb|image|video|cylinder|pie|ring|text|point(?::(?:diamond|circle|square|triangleup|triangledown|plus|cross|minus)(?::[0-9.]+)?)?)\z/); }
 #-----------------------------------------------
 # Render a request with error handling
 sub render {
@@ -115,7 +115,7 @@ sub _render_dispatch {
  }
  for my $o (@$objects) {
   die 'Invalid object' unless ref($o) eq 'HASH';
-  if (($o->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie)$/ || (($o->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (defined($o->{n}) || ($o->{coordinates}//'') eq 'relative'))) {my $vp=$o->{viewport}//'main';die "Unknown viewport $vp" unless exists $vps->{$vp};push @{$by_vp{$vp}},$o;next;}
+  if (($o->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie|ring)$/ || (($o->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (defined($o->{n}) || ($o->{coordinates}//'') eq 'relative'))) {my $vp=$o->{viewport}//'main';die "Unknown viewport $vp" unless exists $vps->{$vp};push @{$by_vp{$vp}},$o;next;}
   my $cn=$o->{coordinates}//'main'; my $c=$coords->{$cn}; die "Unknown coordinates $cn" unless $c;
   my $vp=$c->{viewport}//'main'; push @{$by_vp{$vp}}, {%$o,coordinates=>$cn};
   my ($xa,$ya)=($c->{x_axis}//'x',$c->{y_axis}//'y');
@@ -161,7 +161,7 @@ sub _render_dispatch {
   my $cfg=$vps->{$vp}; my ($row,$col)=($cfg->{row}//0,$cfg->{column}//0);
   my $px=$col*($cellw+$gap); my $py=$top+$row*($cellh+$gap);
   my $cs=$c_by_vp{$vp}//{};
-  die "Viewport $vp has no coordinate system" unless %$cs || (@{$by_vp{$vp}//[]} && !grep {!(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (defined($_->{n}) || ($_->{coordinates}//'') eq 'relative')))} @{$by_vp{$vp}});
+  die "Viewport $vp has no coordinate system" unless %$cs || (@{$by_vp{$vp}//[]} && !grep {!(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie|ring)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (defined($_->{n}) || ($_->{coordinates}//'') eq 'relative')))} @{$by_vp{$vp}});
   my (%panelaxes,%seen);
   for my $c (values %$cs) { $seen{$c->{x_axis}//'x'}=1; $seen{$c->{y_axis}//'y'}=1 }
   for (1..scalar(keys %ranges)) {for my $n (keys %ranges) {next if $seen{$n};my $r=$axes->{$n}{range};next unless ref($r) eq "HASH" && exists $r->{axis};my $src=$r->{axis};$seen{$n}=1 if $seen{$src};}}
@@ -200,8 +200,8 @@ sub _render {
  die 'Transforms not implemented yet' if @{$req->{transforms}//[]};
  my $objects=$req->{objects}//[]; die 'Objects must be an array' unless ref($objects) eq 'ARRAY';
  my $coords=$req->{coordinates}//{main=>{type=>'cartesian',viewport=>'main',x_axis=>'x',y_axis=>'y'}};
- my $radial=@$objects && !grep {!(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (defined($_->{n}) || ($_->{coordinates}//'') eq 'relative')))} @$objects;
- $coords={} if $radial && !grep { defined($_->{coordinates}) && $_->{coordinates} ne 'relative' && ($_->{type}//'') =~ /^(image|video|cylinder|pie)$/ } @$objects;
+ my $radial=@$objects && !grep {!(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie|ring)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (defined($_->{n}) || ($_->{coordinates}//'') eq 'relative')))} @$objects;
+ $coords={} if $radial && !grep { defined($_->{coordinates}) && $_->{coordinates} ne 'relative' && ($_->{type}//'') =~ /^(image|video|cylinder|pie|ring)$/ } @$objects;
  die 'Coordinates must be a hash' unless ref($coords) eq 'HASH' && (%$coords || $radial);
  my $vps=$req->{viewports}//{main=>{layout=>'auto'}};
  die 'Only one viewport supported' unless ref($vps) eq 'HASH' && keys(%$vps)==1 && exists $vps->{main};
@@ -216,7 +216,7 @@ sub _render {
  for my $o (@$objects) {
   die 'Invalid object' unless ref($o) eq 'HASH';
   my $type=$o->{type}//''; die "Unsupported object type: $type" unless _supported_type($type);
-  next if $type =~ /^(?:spiderweb|image|video|cylinder|pie)$/ || ($type =~ /^(?:point(?::.*)?|text)$/ && (defined($o->{n}) || ($o->{coordinates}//'') eq 'relative'));
+  next if $type =~ /^(?:spiderweb|image|video|cylinder|pie|ring)$/ || ($type =~ /^(?:point(?::.*)?|text)$/ && (defined($o->{n}) || ($o->{coordinates}//'') eq 'relative'));
   my $cn=$o->{coordinates}//'main'; my $c=$coords->{$cn}; die "Unknown coordinates: $cn" unless $c;
   my ($xa,$ya)=($c->{x_axis}//'x',$c->{y_axis}//'y');
   my $d;

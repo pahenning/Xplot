@@ -182,7 +182,7 @@ sub apply {
       $style{stroke} = resolve($name, $style{stroke}, $theme->{colors}) if exists $style{stroke};
       $resolve_text->(\%style);$copy{style} = \%style;
     }
-    if (($object->{type}//'') =~ /^(cylinder|pie)$/) {
+    if (($object->{type}//'') =~ /^(cylinder|pie|ring)$/) {
       $copy{empty_fill}=resolve($name,$copy{empty_fill},$theme->{colors}) if defined $copy{empty_fill};
       if (ref($copy{segments}) eq 'ARRAY') {
         $copy{segments}=[map {

@@ -1,6 +1,14 @@
 # Static sRGB palettes. See README for the offline OKLCH parameters.
 themes:
   default:
+    gradients:
+      angularHeat:
+        type: polar
+        scope: object
+        stops:
+          - [0, green]
+          - [0.5, yellow]
+          - [1, red]
     patterns:
       diagonal:
         type: hatch

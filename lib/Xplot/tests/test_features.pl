@@ -32,4 +32,21 @@ $o->{unit}='';
 my $empty=svg($u);
 delete $o->{unit};
 is(svg($u)=~s/xplot-clip-\d+-\d+/xplot/gr,$empty=~s/xplot-clip-\d+-\d+/xplot/gr,'empty unit');
+my $rings=Xplot::Config::request('example_rings');
+my $plot=svg($rings);
+png($plot);
+like($plot,qr/>Solar<.*>Battery<.*>Grid</s,'labels');
+is(scalar(()=$plot=~/shape-rendering="crispEdges"/g),4,'polar fans');
+like($plot,qr/fill-opacity="0\.3\d+/,'opacity');
+my $ring=$rings->{objects}[0];
+$rings->{objects}=[$ring];
+for (0,30,100) {
+ $ring->{z}=$_;
+ my $s=svg($rings);
+ is(scalar(()=$s=~/shape-rendering=/g),$_?1:0,"fill $_");
+ ok(scalar(()=$s=~/<path /g)<=259,'bounded');
+}
+for my $bad ({inner_radius=>-1},{outer_radius=>101},{inner_radius=>100},{segments=>[{z=>1}]},{sweep_angle=>0}) {
+ ok(!Xplot::Engine::render({%$rings,objects=>[{%$ring,%$bad}]})->{success},'invalid ring');
+}
 done_testing;
