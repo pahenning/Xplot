@@ -1,0 +1,79 @@
+api_version: 1
+canvas:
+  width: 720
+  height: 480
+objects:
+  - type: ring
+    x: 0.25
+    y: 0.75
+    width: 180
+    inner_radius: 80
+    z: 75
+    zmax: 100
+    style:
+      fill: angularHeat
+  - type: ring
+    x: 0.25
+    y: 0.75
+    width: 180
+    inner_radius: 55
+    outer_radius: 75
+    z: 50
+    zmax: 100
+    style:
+      fill: orange
+  - type: ring
+    x: 0.25
+    y: 0.75
+    width: 180
+    inner_radius: 30
+    outer_radius: 50
+    z: 90
+    zmax: 100
+    style:
+      fill: blue
+  - type: ring
+    x: 0.75
+    y: 0.75
+    width: 200
+    inner_radius: 55
+    segments:
+      - z: 40
+        text: Solar
+        style:
+          fill: gold
+      - z: 35
+        text: Battery
+        style:
+          fill: limegreen
+      - z: 25
+        text: Grid
+        style:
+          fill: salmon
+  - type: ring
+    x: 0.25
+    y: 0.25
+    width: 230
+    height: 170
+    start_angle: 135
+    sweep_angle: -270
+    z: 60
+    zmax: 100
+    empty_fill: lightgray
+    style:
+      fill:
+        type: polar
+        scope: element
+        stops:
+          - [0, blue, 0.3]
+          - [1, red, 1]
+  - type: pie
+    x: 0.75
+    y: 0.25
+    width: 170
+    three_d: false
+    style:
+      fill: angularHeat
+    segments:
+      - z: 2
+      - z: 3

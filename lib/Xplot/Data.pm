@@ -83,7 +83,7 @@ sub prepare {
     require Time::Local; $o->{$k}=Time::Local::timelocal($6//0,$5//0,$4//0,$3,$2-1,$1);
    }
   }
-  next if $type =~ /^(?:point(?::.*)?|text)$/ || $type eq 'hline' ||$type eq 'vline'||$type eq 'rect'||$type =~ /^(?:spiderweb|image|video|cylinder|pie)$/;
+  next if $type =~ /^(?:point(?::.*)?|text)$/ || $type eq 'hline' ||$type eq 'vline'||$type eq 'rect'||$type =~ /^(?:spiderweb|image|video|cylinder|pie|ring)$/;
   my $cn=$o->{coordinates}//'main';die "Unknown coordinates $cn" unless exists $coords->{$cn};
   my $mode=$o->{x_values}//'same';die 'Invalid x_values' unless $mode eq 'same'||$mode eq 'interpolate';
   my $main=$o->{dataset}//'';my $d=$datasets->{$main};die 'Missing dataset' unless ref($d) eq 'HASH';

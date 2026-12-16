@@ -138,7 +138,7 @@ sub validate {
   my ($cfg)=@_;
   die 'Unsupported configuration API version' unless ($cfg->{api_version}//'') eq '1';
   die "Missing or invalid objects" unless ref($cfg->{objects}) eq "ARRAY";
-  my $radial = !grep { !(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (($_->{coordinates}//'relative') eq 'relative'))) } @{$cfg->{objects}};
+  my $radial = !grep { !(($_->{type}//'') =~ /^(?:spiderweb|image|video|cylinder|pie|ring)$/ || (($_->{type}//'') =~ /^(?:point(?::.*)?|text)$/ && (($_->{coordinates}//'relative') eq 'relative'))) } @{$cfg->{objects}};
   $cfg->{axes}//={} if $radial; $cfg->{coordinates}//={} if $radial;
   $cfg->{sources}//={};
   for my $key (qw(canvas sources axes coordinates)) {
@@ -243,12 +243,12 @@ sub normalize_numeric {
   for my $o (@{$c->{objects}//[]}) {
     next unless ref($o) eq 'HASH';
     _fields($o,'object',0,qw(baseline axes radius min intervals));
-    _fields($o,'object',0,'size') unless ($o->{type}//'') =~ /^(image|video|cylinder|pie)$/; # dimensions mode
+    _fields($o,'object',0,'size') unless ($o->{type}//'') =~ /^(image|video|cylinder|pie|ring)$/; # dimensions mode
     _fields($o,'object',1,qw(width bar_width x1 x2 y1 y2 fill_from fill_to));
     _fields($o->{style},'style',0,qw(width fill_opacity font_size opacity));
     _fields($o->{order},'order',0,qw(draw legend));
     _fields($o,'annotation',1,qw(x y n)) if ($o->{type}//'') =~ /^(?:point(?::.*)?|text)$/;
-    if (($o->{type}//'') =~ /^(image|video|cylinder|pie)$/) { _fields($o,'object',0,qw(x y width height z zmax refresh title_gap)); for my $p (@{$o->{segments}//[]}) { _fields($p,'segment',0,'z'); for my $g ($p->{fill},$p->{style}{fill}) { $g->{stops}=parse_flow($g->{stops},'gradient stops') if ref($g) eq 'HASH' && exists $g->{stops}; } } }
+    if (($o->{type}//'') =~ /^(image|video|cylinder|pie|ring)$/) { _fields($o,'object',0,qw(x y width height z zmax inner_radius outer_radius start_angle sweep_angle refresh title_gap)); for my $p (@{$o->{segments}//[]}) { _fields($p,'segment',0,'z'); for my $g ($p->{fill},$p->{style}{fill}) { $g->{stops}=parse_flow($g->{stops},'gradient stops') if ref($g) eq 'HASH' && exists $g->{stops}; } } }
     _fields($o,'annotation',0,'rotate');
     _fields($o,'hline',0,qw(y from to)) if ($o->{type}//'') eq 'hline';
     _fields($o,'vline',0,qw(x from to)) if ($o->{type}//'') eq 'vline';

@@ -157,7 +157,7 @@ sub apply {
   my $theme = _resolved_theme($name);
   my %canvas = (%$canvas);
   require Xplot::Typography;
-  my $resolve_text=sub {my $s=shift;return unless ref($s) eq 'HASH';for my $k (qw(text_fill text_fill_outside)) {$s->{$k}=resolve($name,$s->{$k},$theme->{colors}) if defined $s->{$k};}};
+  my $resolve_text=sub {my $s=shift;return unless ref($s) eq 'HASH';for my $k (qw(text_fill text_fill_outside legend_text_fill)) {$s->{$k}=resolve($name,$s->{$k},$theme->{colors}) if defined $s->{$k};}};
   $canvas{style}=Xplot::Typography::merge($theme->{style},$canvas->{style});$resolve_text->($canvas{style});$resolve_text->($canvas{title_style});
   for my $h (values %{$request->{axes}//{}},values %{$request->{viewports}//{}},(exists $request->{legend} ? $request->{legend} : ())) {next unless ref($h) eq 'HASH';$resolve_text->($h->{$_}) for qw(style title_style tick_style);$h->{style}{stroke}=resolve($name,$h->{style}{stroke},$theme->{colors}) if defined $h->{style}{stroke};}
 
@@ -182,7 +182,7 @@ sub apply {
       $style{stroke} = resolve($name, $style{stroke}, $theme->{colors}) if exists $style{stroke};
       $resolve_text->(\%style);$copy{style} = \%style;
     }
-    if (($object->{type}//'') =~ /^(cylinder|pie)$/) {
+    if (($object->{type}//'') =~ /^(cylinder|pie|ring)$/) {
       $copy{empty_fill}=resolve($name,$copy{empty_fill},$theme->{colors}) if defined $copy{empty_fill};
       if (ref($copy{segments}) eq 'ARRAY') {
         $copy{segments}=[map {
