@@ -353,7 +353,7 @@ sub Xplot_FW_detail {
     }
   }
   my $base=Xplot::SVG::esc($FW_ME//'/fhem');
-  my $script='<script src="'.$base.'/xplot/navigation.js?v=30fixed7" defer="defer"></script>';
+  my $script=join '',map {'<script type="module" src="'.$base.'/xplot/'.$_.'?v=sync2"></script>'} qw(xplot.js navigation.js);
   return $script.'<div class="xplot" data-xplot-device="'.Xplot::SVG::esc($name).
     '" data-xplot-base="'.$base.'" style="max-width:100%;min-height:40px" aria-busy="true">Loading plot...</div>';
 }
@@ -373,7 +373,9 @@ sub Xplot_showLog {
       $range =~ s/_/ /g;
       Xplot::Range::bounds($range,$now);
     }
-    Xplot_Render($name,$range,$now,1,$FW_chash && $FW_chash->{isChild});
+    my %padding=map { $_=>$FW_webArgs{"padding_$_"} }
+      grep {exists $FW_webArgs{"padding_$_"}} qw(left right top bottom);
+    Xplot_Render($name,$range,$now,1,$FW_chash && $FW_chash->{isChild},{padding=>\%padding});
   };
   if ($@ || !$result) {
     my $error=$@ || 'Unknown render error';

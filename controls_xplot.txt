@@ -1,4 +1,4 @@
-UPD 2026-12-16_09:34:21 23766 FHEM/98_Xplot.pm
+UPD 2026-12-16_14:16:06 23945 FHEM/98_Xplot.pm
 UPD 2026-12-13_10:11:49 10086 lib/Xplot/Axis.pm
 UPD 2026-12-11_07:56:11 778 lib/Xplot/Bridge.pm
 UPD 2026-12-16_09:32:56 22371 lib/Xplot/Config.pm
@@ -39,6 +39,6 @@ CRE 2026-12-16_09:36:07 861 www/xplot/example_sync_E.xplot
 CRE 2026-12-16_09:36:07 991 www/xplot/example_sync_F.xplot
 CRE 2026-12-11_07:56:11 865 www/xplot/example_template.xplot
 CRE 2026-12-16_09:31:30 412 www/xplot/example_units.xplot
-UPD 2026-12-11_07:56:11 12187 www/xplot/navigation.js
+UPD 2026-12-16_14:16:06 9098 www/xplot/navigation.js
 CRE 2026-12-16_09:32:56 24155 www/xplot/themes.yaml
-UPD 2026-12-16_09:38:35 16989 www/xplot/xplot.js
+UPD 2026-12-16_14:16:06 17121 www/xplot/xplot.js
