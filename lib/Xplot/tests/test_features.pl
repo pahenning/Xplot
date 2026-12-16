@@ -49,4 +49,10 @@ for (0,30,100) {
 for my $bad ({inner_radius=>-1},{outer_radius=>101},{inner_radius=>100},{segments=>[{z=>1}]},{sweep_angle=>0}) {
  ok(!Xplot::Engine::render({%$rings,objects=>[{%$ring,%$bad}]})->{success},'invalid ring');
 }
+my $legend=Xplot::Config::request('example_legend_colors');
+my $l=svg($legend);
+png($l);
+like($l,qr/<text [^>]*fill="#000080"[^>]*>Switch</,'named legend color');
+like($l,qr/<text [^>]*fill="#502030"[^>]*>Samples</,'hex legend color');
+like($l,qr/data-xplot-legend="[^"]+">\s*<line [^>]*stroke="#FFD700"/,'symbol independent');
 done_testing;

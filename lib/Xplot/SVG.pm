@@ -532,7 +532,7 @@ sub render {
      }
      my $anchor=$side eq 'right' ? ' text-anchor="end"' : '';
      $txtx=$x+$entry->{width}-12 if $side eq 'right';
-     push @out,'<text'.$anchor.' x="'.fmt($txtx).'" y="'.fmt($ly+$ri*($leg->{row_height}//18)).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$req->{legend}{style}),12,$color).'>'.esc($entry->{label}).'</text>';
+     push @out,'<text'.$anchor.' x="'.fmt($txtx).'" y="'.fmt($ly+$ri*($leg->{row_height}//18)).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$req->{legend}{style},{text_fill=>$o->{style}{legend_text_fill}}),12,$color).'>'.esc($entry->{label}).'</text>';
      push @out,'</g>' if $panel;
      $x+=$entry->{width};
     }
