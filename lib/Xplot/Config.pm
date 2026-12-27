@@ -86,6 +86,28 @@ sub load_template {
     my $char=$1 eq "\t" ? 'tab' : sprintf('U+%04X',ord($1));
     die "Invalid YAML in $file line ".($i+1).": $char in indentation\n";
   }
+  # YAML::Tiny rejects inline mappings. Expand just the numeric axis range
+  # shorthand, leaving other YAML (including scalar content) untouched.
+  if ($content =~ /^ +range: *\{/m) {
+    my ($axes,$axis_indent,$field_indent);
+    for my $line (@lines) {
+      if ($line =~ /^\S/ && $line !~ /^#/) {
+        $axes=($line =~ /^axes: *(?:#.*)?$/);
+        undef $axis_indent;
+      }
+      next unless $axes && $line =~ /^( +)[^ #]/;
+      $axis_indent //= length($1);
+      if (length($1)==$axis_indent) { undef $field_indent; next }
+      $field_indent //= length($1);
+      next unless $line =~ /^( +)range: *\{([^{}]+)\} *(?:#.*)?$/ && length($1)==$field_indent;
+      my ($indent,$fields)=($1,$2);
+      my @entries=split /,/,$fields,-1;
+      next if grep {!/^\s*(?:min|max|offset)\s*:\s*[-+.0-9eE]+\s*$/} @entries;
+      for (@entries) {s/^\s+|\s+$//g; s/\s*:\s*/: /;}
+      $line=$indent.'range:'.join('',map {"\n$indent  $_"} @entries);
+    }
+    $content=join("\n",@lines)."\n";
+  }
   my $yaml = eval {
     local $SIG{__WARN__} = sub { die $_[0] };
     YAML::Tiny->read_string($content);
