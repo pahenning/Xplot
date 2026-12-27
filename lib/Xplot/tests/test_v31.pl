@@ -23,4 +23,17 @@ for my $frame (qw(rounded rect none)) {
  ok($doc->findnodes('//*[@clip-path]')->size,"$frame clips objects");
  is(!!$doc->findnodes('//*[@rx and @stroke]')->size,!!($frame eq 'rounded'),"$frame visible frame");
 }
+for my $case (
+ ['0 auto',[-2,-1],[0,.5]], [{min=>0},[0],[0,.5]],
+ ['auto 0',[1,3],[-.5,0]], [{max=>0},[],[-.5,0]],
+ ['0 auto - 2',[0,4],[-2,2]], ['auto 10 +2',[12],[3,12],'log'],
+ ['100 auto',[],[100,1000],'log'], ['auto',[2],[.2,20],'log']
+) {
+ my ($range,$data,$expected,$type)=@$case;
+ is_deeply(Xplot::Axis::range({type=>$type//'linear',range=>$range},$data),$expected,"range $range");
+}
+for my $range ('1 1','2 1','0 auto','1 auto -1') {
+ eval { Xplot::Axis::range({type=>'log',range=>$range},[]) };
+ like($@,qr/Invalid axis range|positive/,"invalid $range");
+}
 done_testing;
