@@ -36,4 +36,43 @@ for my $range ('1 1','2 1','0 auto','1 auto -1') {
  eval { Xplot::Axis::range({type=>'log',range=>$range},[]) };
  like($@,qr/Invalid axis range|positive/,"invalid $range");
 }
+my $dir=tempdir(CLEANUP=>1);
+local $Xplot::Config::DIRECTORY=$dir;
+mkdir "$dir/sub";
+sub put {
+ my ($name,$content)=@_;
+ open my $fh,'>',"$dir/$name" or die $!;
+ print $fh $content;
+ close $fh or die $!;
+}
+put('demo.xplot','$include{sub/template}');
+put('sub/template.xplot',<<'YAML');
+api_version: 1
+canvas:
+  $include{style.yaml}
+axes:
+  $include{axis}
+objects:
+  $include{items}
+  $include{items}
+# $include{ignore}
+YAML
+put('sub/axis.xplot',"x:\n  type: linear");
+put('sub/items.xplot',q{- type: text
+  text: '$include{literal}'
+  x: 0
+  y: 0});
+for my $width (400,500) {
+ put('sub/style.yaml',"width: $width\n".'title: $fhem{test}');
+ my $cfg=Xplot::Config::load('demo',{test=>'Example'});
+ is($cfg->{canvas}{width},$width,'nested edits visible');
+ is($cfg->{canvas}{title},'Example','parameter');
+ is($cfg->{axes}{x}{type},'linear','mapping');
+ is($cfg->{objects}[1]{text},'$include{literal}','repeated sequence');
+}
+for my $name ('template','../demo','missing','../../escape','/etc/passwd') {
+ put('sub/template.xplot','$include{'.$name.'}');
+ eval {Xplot::Config::load_template('demo')};
+ like($@,qr/include.*demo.*template.*line 1/i,"chain $name");
+}
 done_testing;

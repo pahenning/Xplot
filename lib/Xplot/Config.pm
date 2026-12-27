@@ -34,6 +34,39 @@ our $DIRECTORY = '/opt/fhem/www/xplot';
 
 #-----------------------------------------------
 # Load a YAML template
+use Cwd qw(abs_path);
+use File::Basename qw(dirname basename);
+
+sub _expand {
+  my ($file,$content,$root,@chain)=@_;
+  return $content if index($content,'$include{')<0;
+  my @lines=split /\r\n?|\n/,$content,-1;
+  for my $i (0..$#lines) {
+    next unless $lines[$i] =~ /\A( *)\$include\{([^{}]*)\} *\z/;
+    my ($indent,$name)=($1,$2);
+    my $where=join(' -> ',@chain,"$file line ".($i+1),$name);
+    die "Invalid include path: $where\n" unless $name =~ m{\A[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\z};
+    $name.='.xplot' unless basename($name) =~ /\.[^.]+\z/;
+    my $path=abs_path(dirname($file)."/$name");
+    die "Include not found: $where\n" unless defined $path;
+    die "Include outside configuration directory: $where\n" unless index($path,"$root/")==0;
+    die "Include cycle: $where\n" if grep {$_ eq $path} (@chain,$file);
+    die "Include not found: $where\n" unless -f $path;
+    open my $fh,'<:raw',$path or die "Cannot open include: $where: $!\n";
+    local $/;
+    my $raw=<$fh>;
+    close $fh;
+    my $part=eval {decode('UTF-8',$raw,FB_CROAK)};
+    die "Invalid UTF-8 in include: $where\n" if $@;
+    $part =~ s/^\x{feff}//;
+    $part=_expand($path,$part,$root,@chain,$file);
+    $part =~ s/(?:\r\n?|\n)\z//;
+    $part =~ s/^/$indent/mg;
+    $lines[$i]=$part;
+  }
+  return join("\n",@lines);
+}
+
 sub load_template {
   my ($name) = @_;
   die 'Invalid configuration name' unless defined $name && $name =~ /\A[A-Za-z0-9_.-]+\z/;
@@ -46,6 +79,7 @@ sub load_template {
   close $fh;
   eval { $content = decode('UTF-8', $content, FB_CROAK); 1 }
     or die "Invalid YAML in $file (location unknown): invalid UTF-8\n";
+  $content=_expand(abs_path($file),$content,abs_path($DIRECTORY)) if index($content,'$include{')>=0;
   my @lines=split /\r\n?|\n/,$content;
   for my $i (0..$#lines) {
     next unless $lines[$i] =~ /\A(?:\x{feff})? *(?:- +)*([^\S \r\n])/;
