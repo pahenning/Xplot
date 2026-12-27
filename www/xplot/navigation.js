@@ -35,8 +35,8 @@
     if(view.identity!==identity){view.latest=null;view.identity=identity;}
     const q=new URLSearchParams({dev:device});
     if(view.latest&&(syncing||range!==undefined)){
-      q.set('latest',JSON.stringify(view.latest));
       if(live&&!syncing)q.set('live','1');
+      else q.set('latest',JSON.stringify(view.latest));
     }
     for(const [side,value] of Object.entries(padding))q.set('padding_'+side,value);
     if(range!==undefined) {q.set('range',range);q.set('now',now);}

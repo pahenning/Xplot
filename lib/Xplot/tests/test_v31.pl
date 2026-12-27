@@ -225,4 +225,16 @@ if (!$pid) {
 }
 close $child;
 is($?,0,'fresh child uses only request snapshot');
+like(http(1,range=>'day',now=>time-172800,live=>1)->{output}{content},qr{2/-/-/-/102},'stale anchor cannot be marked live');
+my $filelog_calls=0;
+local *Xplot::Source::FileLog::get_batch=sub {
+ ++$filelog_calls;
+ return [{columns=>[qw(x y)],rows=>[[10,3],[20,5]]}];
+};
+my $cfg=Xplot::Config::load('live');
+$cfg->{sources}{d}={type=>'filelog',range=>'day',device=>'Log',spec=>'4:sensor:0:'};
+$cfg->{canvas}{title}='$latestval{d} / $latestdate{d}';
+my $file=Xplot::Config::request_config($cfg);
+is($file->{canvas}{title},'5 / 20','FileLog pair');
+is($filelog_calls,1,'no extra FileLog batch');
 done_testing;

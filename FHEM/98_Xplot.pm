@@ -294,7 +294,10 @@ sub Xplot_Render {
     my $frozen=defined($range) || defined($options->{latest});
     if ($live && $settings && defined($range) &&
         $range eq "$settings->{range} ".(0+$settings->{offset})) {
-      $frozen=0;
+      # A claimed live refresh must still address the current calendar window.
+      my @requested=Xplot::Range::bounds($range,$now);
+      my @current=Xplot::Range::bounds($range,time);
+      $frozen=0 if $requested[0]==$current[0] && $requested[1]==$current[1];
     }
     my $context={device=>[$name,$defs{$name}{'.SOURCE_CONFIG'}//$defs{$name}{SOURCE_CONFIG}],
       frozen=>$frozen,snapshot=>scalar Xplot_Snapshot($options->{latest})};
