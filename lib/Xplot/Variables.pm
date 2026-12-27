@@ -65,6 +65,41 @@ sub _arithmetic {
 }
 #-----------------------------------------------
 # Substitute date and statistic variables
+# A resolver belongs to one evaluation only. Never enumerate client keys
+# to select datasets. A missing pair in a frozen view stays missing.
+sub resolver {
+  my ($req,$context)=@_;
+  my %cache;
+  return sub {
+    my ($fn,$id,$col)=@_;
+    my $ds=$req->{datasets}{$id} or die "Unknown statistics dataset '$id'";
+    $col //= (grep {$_ eq 'y'} @{$ds->{columns}}) ? 'y' : $ds->{columns}[1];
+    die "No statistics column for '$id'" unless defined $col;
+    my $key="$id.$col";
+    my $latest=$fn eq 'latestval' || $fn eq 'latestdate';
+    if ($latest) {
+      my $snapshot=$req->{latest} //= {
+        identity=>($context && $context->{identity} ? $context->{identity}->() : ''),
+        pairs=>{}
+      };
+      if ($context && $context->{frozen}) {
+        die "Unknown statistics column '$col'" unless grep {$_ eq $col} @{$ds->{columns}};
+        my $input=$context->{snapshot};
+        my $pair=$input && $input->{identity} eq $snapshot->{identity} ? $input->{pairs}{$key} : undef;
+        return undef unless $pair;
+        $snapshot->{pairs}{$key}=$pair;
+        return $pair->[$fn eq 'latestval'?0:1];
+      }
+      $fn=$fn eq 'latestval'?'currval':'currdate';
+    }
+    my $stats=$cache{$key} //= _stats($ds,$col);
+    if ($latest && is_num($stats->{currval}) && is_num($stats->{currdate})) {
+      $req->{latest}{pairs}{$key}=[0+$stats->{currval},0+$stats->{currdate}];
+    }
+    return $stats->{$fn};
+  };
+}
+
 sub apply {
   my ($req,$now,$ranges)=@_;
   my %dates=(date=>'%d.%m.%Y',day=>'%d',month=>'%m',year=>'%Y',month_name=>'%B',weekday=>'%A',time=>'%H:%M',datetime=>'%d.%m.%Y %H:%M',date_iso=>'%Y-%m-%d');
@@ -79,7 +114,7 @@ sub apply {
       die 'Ambiguous time ranges for range_start/range_end' if $r->{min}!=$range->{min} || $r->{max}!=$range->{max};
     }
   }
-  my %cache; my $strict_numeric=0;
+  my $resolve=resolver($req,$_[3]); my $strict_numeric=0;
   my $replace=sub {
     my ($value,$pointwise)=@_;
     my @deferred;
@@ -90,22 +125,22 @@ sub apply {
       defined($range) ? _date(defined($2)?$2:'%d.%m.%Y', $range->{$1 eq 'range_start'?'min':'max'}) : die('No time range for '.$1)
     /gex;
     $value =~ s/\$(minAll|maxAll)\b/
-      do { my ($which,$best)=($1,undef); for my $ds (values %{$req->{datasets}}) {
+      do { my ($which,$best)=($1,undef); for my $id (keys %{$req->{datasets}}) {
+        my $ds=$req->{datasets}{$id};
         my $column=(grep { $_ eq 'y' } @{$ds->{columns}}) ? 'y' : $ds->{columns}[1];
         next unless defined $column;
-        my $st=_stats($ds,$column); my $v=$st->{$which eq 'minAll'?'min':'max'};
+        my $v=$resolve->($which eq 'minAll'?'min':'max',$id,$column);
         next unless defined $v;
         $best=$v if !defined($best) || ($which eq 'minAll'?$v<$best:$v>$best);
       } defined($best)?$best:($strict_numeric?die('Missing statistics data'):'-'); }
     /gex;
-    $value =~ s/\$(min|max|mindate|maxdate|lastval|currval|currdate|firstval|firstdate|avg|cnt|lastraw|sum|curr|current)\{([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?(?::(\d+))?\}/
+    $value =~ s/\$(min|max|mindate|maxdate|latestval|latestdate|lastval|currval|currdate|firstval|firstdate|avg|cnt|lastraw|sum|curr|current)\{([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?(?::(\d+))?\}/
       do { my ($fn,$id,$col,$precision)=($1,$2,$3,$4);
         $fn='currval' if $fn eq 'curr' || $fn eq 'current' || $fn eq 'lastval';
         my $ds=$req->{datasets}{$id}; die "Unknown statistics dataset '$id'" unless $ds;
         $col = (grep { $_ eq 'y' } @{$ds->{columns}}) ? 'y' : $ds->{columns}[1] unless defined $col;
         die "No statistics column for '$id'" unless defined $col;
-        my $key="$id.$col"; $cache{$key} = _stats($ds,$col) unless exists $cache{$key};
-        my $v=$cache{$key}{$fn};
+        my $v=$resolve->($fn,$id,$col);
         if (!defined $v) { die "Missing statistics data for $id.$col" if $strict_numeric; '-' }
         elsif (defined $precision) { die 'Precision out of range' if $precision>12; sprintf("%.${precision}f",$v) }
         else { $v }

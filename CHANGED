@@ -1,3 +1,8 @@
+2026-12-27
+  Xplot V31: Configuration includes (#37), mixed numeric bounds (#38),
+  per-view latest statistics (#39), tick direction (#40) and rectangular
+  plot clipping inside rounded frames (#41).
+
 2026-12-13
   Xplot V30fixed7: Hatch fills, rolling calendar months, YAML locations,
   legend wrapping, shared axis ranges and configurable shape titles.

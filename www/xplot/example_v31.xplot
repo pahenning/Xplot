@@ -1,0 +1,30 @@
+api_version: 1
+canvas:
+  width: 580
+  height: 300
+  frame: rounded
+  title: 'Pegel – Auswahl $lastval{level:1} m, aktuell $latestval{level:1} m'
+sources:
+  level:
+    type: array
+    columns: [x, y]
+    rows:
+      - [0, 3]
+      - [1, 5]
+      - [2, 4]
+      - [3, 5]
+      - [4, 2]
+      - [5, 3]
+axes:
+  $include{example_v31_axes}
+coordinates:
+  main:
+    x_axis: x
+    y_axis: y
+objects:
+  - type: lines
+    dataset: level
+    fill: 1
+    style:
+      stroke: navy
+      fill: skyblue

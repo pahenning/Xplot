@@ -150,9 +150,10 @@ class XplotView extends HTMLElement {
   static get observedAttributes(){return ['device','base','width','height','device-link','refresh','sync-horizontal','sync-vertical'];}
   base(){return (this.getAttribute('base')||document.querySelector('meta[name="fhemweb_url"]')?.content||'/fhem').replace(/\/+$/,'');}
   connectedCallback(){this.style.display='block';this.style.minHeight=(this.getAttribute('height')||150)+'px';this.visible=false;this.last=0;this.visibilityHandler=()=>this.schedule();document.addEventListener('visibilitychange',this.visibilityHandler);this.observer=new IntersectionObserver(entries=>{this.visible=entries[entries.length-1].isIntersecting;if(this.layoutBatch)queueLayout(this.layoutBatch,false);this.schedule();});this.observer.observe(this);}
-  disconnectedCallback(){forgetLayout(this);this.cleanupPlot();this.observer?.disconnect();document.removeEventListener('visibilitychange',this.visibilityHandler);clearTimeout(this.timer);this.leave();this.abort?.abort();this.visible=false;}
+  disconnectedCallback(){this.latest=null;forgetLayout(this);this.cleanupPlot();this.observer?.disconnect();document.removeEventListener('visibilitychange',this.visibilityHandler);clearTimeout(this.timer);this.leave();this.abort?.abort();this.visible=false;}
   attributeChangedCallback(name,oldValue,newValue){
     if(!this.isConnected||oldValue===newValue)return;
+    if(name==='device'||name==='base')this.latest=null;
     if(name!=='refresh'){
       const membership=name.startsWith('sync-');
       const svg=membership&&this.querySelector('svg');
@@ -170,12 +171,19 @@ class XplotView extends HTMLElement {
   active(){return this.isConnected&&this.visible&&!document.hidden&&getComputedStyle(this).visibility==='visible';}
   schedule(){clearTimeout(this.timer);if(!this.active()||this.loading||this.group?.busy)return;const interval=Number(this.getAttribute('refresh')||0)*1000;const due=this.layoutDue||!this.last?0:interval>0?Math.max(0,this.last+interval-Date.now()):Infinity;if(Number.isFinite(due))this.timer=setTimeout(()=>{if(this.active())this.refresh();},Math.min(due,2147483647));}
   leave(){if(this.group){this.group.members.delete(this);if(!this.group.members.size)groups.delete(this.group.key);this.group=null;}}
-  async fetchPlot(state,retry=true){
+  async fetchPlot(state,retry=true,syncing=false,latest=this.latest){
     this.abort?.abort(); const controller=new AbortController();this.abort=controller;
     const base=this.base();
     const q=new URLSearchParams({dev:this.getAttribute('device')||'',format:'json'});
     for(const k of ['width','height','device-link'])if(this.hasAttribute(k))q.set(k.replace('-','_'),this.getAttribute(k)||'1');
     if(state)for(const k of ['range','offset','now'])q.set(k,state[k]);
+    if(latest){
+      // Only a live anchor can refresh. The server also compares the
+      // requested level and offset with this member's own configuration.
+      if(state&&!syncing&&!state.anchored&&state.range===this.initialRange&&state.offset===this.initialOffset)
+        q.set('live','1');
+      else if(state||syncing)q.set('latest',JSON.stringify(latest));
+    }
     const padding=this.padding||(this.padding={});
     for(const side of Object.keys(padding))q.set('padding_'+side,padding[side]);
     const csrf=document.body.getAttribute('fwcsrf');if(csrf)q.set('fwcsrf',csrf);
@@ -186,7 +194,7 @@ class XplotView extends HTMLElement {
     if(controller.signal.aborted||controller!==this.abort||padding!==this.padding)throw new DOMException('Stale','AbortError');
     if(!r.success&&retry&&Object.keys(padding).length&&/Insufficient space|exceed/i.test(r.error?.message||'')){
       this.padding={};
-      return this.fetchPlot(state,false);
+      return this.fetchPlot(state,false,syncing,latest);
     }
     if(!r.success)throw Error(r.error?.message||'Render failed');
     const doc=new DOMParser().parseFromString(r.output.content,'image/svg+xml');
@@ -199,6 +207,8 @@ class XplotView extends HTMLElement {
   }
   display({r,svg,controller},external=true){
     if(controller!==this.abort||controller.signal.aborted||!this.isConnected)return;
+    this.latest=r.latest;
+    if(this.group&&this.latest)this.group.hasLatest=true;
     this.cleanupPlot();
     this.textContent='';this.style.display='block';this.style.maxWidth='100%';
     if(this.group && this.group.members.values().next().value===this){
@@ -215,20 +225,37 @@ class XplotView extends HTMLElement {
     this.layoutDue=false;
     if(syncing)this.layoutRounds++;
     try{
-    const state=this.group?.state;if(!syncing&&state&&state.offset===0)state.now=Math.floor(Date.now()/1000);const loaded=await this.fetchPlot(state);if(!this.active()){if(syncing)this.layoutDue=true;return;}const cfg=loaded.r.navigation;
-    if(cfg&&!this.group){const key=this.base()+'|'+cfg.group;
-      let g=groups.get(key);if(!g){g={key,members:new Set(),levels:cfg.levels,state:{range:cfg.range,offset:cfg.offset||0,now:Math.floor(Date.now()/1000)}};groups.set(key,g);}
+    const state=this.group?.state;
+    if(!syncing&&state&&(!state.anchored||!this.group.hasLatest)&&(state.offset===0||this.latest&&state.offset===this.initialOffset))
+      state.now=Math.floor(Date.now()/1000);
+    const loaded=await this.fetchPlot(state,true,syncing);
+    if(!this.active()||state!==this.group?.state){if(syncing)this.layoutDue=true;return;}
+    const cfg=loaded.r.navigation;
+    if(cfg&&!this.group){this.initialRange=cfg.range;this.initialOffset=Number(cfg.offset||0);const key=this.base()+'|'+cfg.group;
+      let g=groups.get(key);if(!g){g={key,members:new Set(),levels:cfg.levels,state:{range:cfg.range,offset:this.initialOffset,now:Math.floor(Date.now()/1000)}};groups.set(key,g);}
       g.members.add(this);this.group=g;
-      if(g.members.size>1){this.display(await this.fetchPlot(g.state));return;}
+      if(loaded.r.latest)g.hasLatest=true;
+      if(g.members.size>1){
+        const joined=g.state;
+        const aligned=await this.fetchPlot(joined,true,false,loaded.r.latest);
+        if(joined===g.state)this.display(aligned);
+        return;
+      }
     }this.display(loaded,!syncing);
   }catch(e){if(e.name!=='AbortError'){if(!this.last)this.textContent=e.message;this.last=Date.now();}}finally{this.loading=false;this.schedule();}}
   async navigate(action){const g=this.group;if(!g||g.busy)return;g.busy=true;
     const state={...g.state};try{
-      if(action==='prev')state.offset--;else if(action==='next')state.offset=Math.min(0,state.offset+1);
+      if(action==='prev')state.offset--;else if(action==='next'){
+        if(state.offset===0&&state.anchored&&g.hasLatest){state.anchored=false;state.now=Math.floor(Date.now()/1000);}
+        else state.offset=Math.min(0,state.offset+1);
+      }
       else {const i=g.levels.indexOf(state.range);state.range=g.levels[Math.max(0,Math.min(g.levels.length-1,i+(action==='in'?-1:1)))];
+        if(state.offset!==0)state.anchored=true;
         const d=new Date(state.now*1000),parts=g.state.range.split(' '),n=(parts.length===2?Number(parts[0]):1)*state.offset,u=parts[parts.length-1].replace(/s$/,'');
         if(u==='hour')d.setHours(d.getHours()+n);else if(u==='day'||u==='week')d.setDate(d.getDate()+n*(u==='week'?7:1));else if(u==='month'){d.setDate(1);d.setMonth(d.getMonth()+n);}else if(u==='year'){d.setMonth(0,1);d.setFullYear(d.getFullYear()+n);}
         state.now=Math.floor(d.getTime()/1000);state.offset=0;}
+      if(g.hasLatest&&!state.anchored&&[...g.members].some(m=>m.latest&&m.initialOffset===state.offset&&m.initialRange===state.range))
+        state.now=Math.floor(Date.now()/1000);
       const members=[...g.members].filter(m=>m.active()&&!m.loading);const loaded=await Promise.all(members.map(m=>m.fetchPlot(state)));g.state=state;for(const m of g.members)if(!members.includes(m))m.last=0;members.forEach((m,i)=>{if(m.active())m.display(loaded[i]);else m.last=0;});
     }catch(e){if(e.name==='AbortError')return;const error=document.createElement('div');error.textContent=e.message;this.append(error);}finally{g.busy=false;for(const m of g.members)m.schedule();}}
 }

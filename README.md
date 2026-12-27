@@ -1,6 +1,6 @@
 # Xplot
 
-Entwicklungsstand **V30fixed7** · [Schraffuren, Monatsbereiche und Layout](lib/Xplot/README.md#v30fixed7)
+Entwicklungsstand **V31** · [Includes, Achsen, letzte Werte und Plotrahmen](lib/Xplot/README.md#v31)
 
 [Einheiten, Ringe, Legendenfarben und synchronisierte Plotrahmen](lib/Xplot/README.md#synchronisierte-plotrahmen)
 
@@ -88,8 +88,8 @@ einschließlich libxml2. Image::LibRSVG rendert das Schraffurbeispiel als PNG.
 Die Integrationstests simulieren die FHEM-Geräte und benötigen keinen laufenden FHEM-Server.
 
 Das Skript setzt die Zeitzone auf UTC und führt alle `lib/Xplot/tests/test*.pl`
-aus. Stand V30fixed7 sind dies 39 TAP-Skripte mit 806 Prüfungen einschließlich
-113 Prüfungen in `test_v30fixed7.pl`. Anschließend laufen `test_bridge.pl`
+aus. Stand V31 sind dies 42 TAP-Skripte mit 1030 Prüfungen einschließlich
+147 Prüfungen in `test_v31.pl`. Anschließend laufen `test_bridge.pl`
 und `test_filelog_adapter.pl` direkt mit Perl. Beide melden Fehler über den
 Exitcode. Erst der Exitcode 0 des gesamten Skripts bestätigt den Erfolg.
 

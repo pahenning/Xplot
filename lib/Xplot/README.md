@@ -615,3 +615,139 @@ Platzfehlern versucht sie einmal die automatische Berechnung ohne Overrides.
 Ein fehlgeschlagener Abruf blockiert die anderen Plots nicht. Daten,
 Navigation, Zoom, Skalierung, Sichtbarkeit und Refresh bleiben unabhängig
 von diesen Gruppen. Bestehende Navigationsgruppen gelten weiterhin.
+
+## V31
+
+Das [vollständige Beispiel](../../www/xplot/example_v31.xplot) lädt ein
+[Achsenfragment](../../www/xplot/example_v31_axes.xplot). Beide Dateien im
+selben Konfigurationsverzeichnis ablegen. Die API bleibt bei Version 1.
+
+### Konfigurationsfragmente (#37)
+
+Eine eigene Zeile mit `$include{name}` fügt vor dem YAML-Parser den Inhalt
+einer Datei ein. Jede Zeile erhält die Einrückung der Direktive zusätzlich
+zur eigenen Einrückung. Ein Fragment beginnt deshalb am linken Rand.
+Ein vollständiges Template lässt sich ebenso als einzige Zeile einbinden.
+
+~~~yaml
+axes:
+  $include{example_v31_axes}
+objects:
+  $include{teile/kurven.yaml}
+  - type: text
+    text: 'Stand $latestval{level}'
+    x: 0.5
+    y: 0.5
+~~~
+
+Die Datei teile/kurven.yaml kann beispielsweise so beginnen.
+
+~~~yaml
+- type: lines
+  dataset: level
+  label: '$fhem{station}'
+~~~
+
+Der Pfad gilt relativ zur jeweils einbindenden Datei. Ohne Endung ergänzt
+Xplot .xplot. Für Pfadteile sind ASCII-Buchstaben, Ziffern, Punkt,
+Unterstrich und Bindestrich zulässig. Aufgelöste Ziele müssen im
+Konfigurationsverzeichnis bleiben. Verschachtelung und wiederholtes
+Einbinden sind möglich. Zyklen erzeugen einen Fehler mit Include-Kette.
+Änderungen wirken beim nächsten Laden. Parameter und Variablen werden
+erst nach dem Einfügen verarbeitet. Pfade sind statisch. Es gibt weder
+Bedingungen noch eine Zusammenführung doppelter YAML-Schlüssel.
+YAML-Zeilennummern beziehen sich auf den zusammengesetzten Text.
+
+### Achsengrenzen und Ticks (#38, #40)
+
+~~~yaml
+axes:
+  y:
+    type: linear
+    range: 0 auto
+    position: both
+    tick_direction: inside
+  pressure:
+    type: log
+    position: right
+    range: auto 100 + 2
+    tick_direction: both
+~~~
+
+Ohne Bereichsvorgabe oder mit auto bestimmt Xplot beide Grenzen aus den
+Daten. Ein einzelnes min oder max im Mapping entspricht der festen Seite
+der Kurzform. Beispielsweise entspricht der Druckbereich oben folgendem
+Mapping.
+
+~~~yaml
+range:
+  max: 100
+  offset: 2
+~~~
+
+Bei Gleichstand oder Überschreitung weicht nur die automatische Seite um
+0,5 Einheiten bzw. eine Zehnerpotenz aus. Ohne brauchbare Daten dienen
+0 bis 1 bzw. 1 bis 10 als Ausgangswerte. Bei zwei automatischen gleichen
+Grenzen erweitert Xplot weiterhin beide Seiten. Zwei feste Grenzen müssen
+aufsteigend sein. Der vorzeichenbehaftete Offset verschiebt anschließend
+beide Grenzen. Logarithmische Grenzen müssen vor und nach der Verschiebung
+positiv sein. Zeitbereiche bleiben unverändert.
+
+Für lineare, logarithmische und Zeitachsen zeichnet outside (Standard)
+Haupt- und Nebenticks nach außen, inside nach innen und both in voller
+Länge auf jeder Seite. Das gilt auch für explizite Ticks und auf jeder
+Seite einer gespiegelten Achse. Die Beschriftung bleibt außen. Bei inside
+entfällt der äußere Tick-Anteil am automatischen Platzbedarf für Layout
+und Synchronisation. Mindestabstände und vorgegebene Ränder gelten weiter.
+
+### Aktueller und ausgewählter Zeitraum (#39)
+
+~~~yaml
+canvas:
+  title: 'Auswahl $lastval{sensor.y:1} – aktuell $latestval{sensor.y:1}'
+objects:
+  - type: lines
+    dataset: sensor
+    label: 'Zeitstempel $currdate{sensor} / $latestdate{sensor}'
+~~~
+
+Bei einem Tagesplot mit letztem Messwert 21,3 um 14 Uhr zeigen zunächst
+beide Werte 21,3. Wechselt die Ansicht auf gestern, folgen `$lastval` und
+`$currval` dem letzten gültigen Wert von gestern. `$currdate` liefert dessen
+X-Wert (bei Zeitreihen Unix-Sekunden). `$latestval` bleibt bei 21,3 und
+`$latestdate` beim zugehörigen Zeitstempel von heute um 14 Uhr. Dieser
+Stand stammt aus dem letzten regulären Rendern des konfigurierten
+Bereichs. Identische Regeln gelten beim Zoomen. Während der Navigation
+werden keine neueren Logeinträge nachgeladen. Bei Rückkehr und jeder
+regulären Aktualisierung des Ausgangsbereichs ersetzt Xplot den Stand.
+Liegt der letzte Logeintrag außerhalb des Bereichs, wird er nicht gesucht.
+
+Ohne Spalte gilt y bzw. die zweite Spalte. Eine Präzision von 0 bis 12
+gibt Nachkommastellen an. Auch Ausdrücke wie y-`$latestval{sensor.y}`
+können die Statistik verwenden. Fehlende Werte ergeben im Text einen
+Bindestrich und in numerischen Ausdrücken einen Fehler.
+
+Bei Verwendung der Variablen enthält die JSON-Antwort latest mit einer
+Konfigurationskennung und pairs (je dataset.spalte ein Paar aus Wert
+und X-Wert). Jede Ansicht behält nur ihren eigenen letzten Stand.
+Navigation und reine Layoutkorrekturen senden ihn als JSON-Parameter
+latest zurück (maximal 8192 Zeichen, zusätzlich gelten URL-Limits des
+Servers). Ein regulärer Gruppenrefresh mit Bereichsangabe verwendet
+live=1 bei übereinstimmendem Ausgangsbereich und aktuellem Zeitanker.
+Direkte historische Aufrufe ohne passenden Stand liefern fehlende Werte.
+Gerätewechsel, Konfigurationsänderungen und Neuladen verwerfen den
+alten Stand. Die Kennung schützt vor Verwechslungen. Vom Client gelieferte
+Anzeigen sind kein vertrauenswürdiger Messnachweis. Lokale Darstellungen
+und Exporte können die Statistik direkt aus ihren Daten bestimmen.
+
+### Abgerundete Rahmen (#41)
+
+~~~yaml
+canvas:
+  frame: rounded
+~~~
+
+Der sichtbare Rahmen behält seine Rundung. Das Rechteck zum Abschneiden
+von Kurven, Flächen, Balken und Punkten folgt in jedem kartesischen
+Viewport den Achsengrenzen bis in die Ecken. Die Legende hat weiterhin
+ihren eigenen Ausschnitt. rect (Standard) und none bleiben unverändert.
