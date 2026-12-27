@@ -270,19 +270,22 @@ sub render {
  }
  push @out,'</g>';
  push @out,'<rect x="'.fmt($fb->{x}).'" y="'.fmt($fb->{y}-$radius).'" width="'.fmt($fb->{width}).'" height="'.fmt($fb->{height}+2*$radius).'"'.$corner.' fill="none" stroke="'.$frame_color.'"/>' unless $frame eq 'none';
+ # Draw inward marks over opaque fills without repeating the axes.
+ my @inward;
  # Axis positions and stacking are supplied by Layout.pm.
  for my $name (@ynames) {
   for my $placement (@{$layout->{placements}{$name}}) { my $side=$placement->{side}; my $foreground=esc($axes->{$name}{style}{stroke}//$req->{canvas}{foreground}//'#444');
   my $axpos=$side eq 'left'?$left-$placement->{offset}:$left+$pw+$placement->{offset};
   my $direction=$side eq 'left'?-1:1;
   my $mode=$axes->{$name}{tick_direction}//'outside';
+  my $marks=$mode eq 'outside' ? \@out : \@inward;
   my $start=$mode eq 'both' ? -$direction : 0;
   my $end=$mode eq 'inside' ? -$direction : $direction;
   my $outside=$mode eq 'inside' ? 0 : 4;
   push @out,'<line x1="'.fmt($axpos).'" y1="'.fmt($top).'" x2="'.fmt($axpos).'" y2="'.fmt($top+$ph).'" stroke="'.$foreground.'"/>';
   for my $v (@{subticks($ranges->{$name},$tickvals->{$name},$axes->{$name}//{},$ph)}) {
    my $y=fmt($map_axis_y->($v,$name));
-   push @out,'<line class="subtick" x1="'.fmt($axpos+2*$start).'" y1="'.$y.'" x2="'.fmt($axpos+2*$end).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
+   push @$marks,'<line class="subtick" x1="'.fmt($axpos+2*$start).'" y1="'.$y.'" x2="'.fmt($axpos+2*$end).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
   }
   my $maxchars=0;
   my $label=$axes->{$name}{label}//$name;
@@ -291,7 +294,7 @@ sub render {
   for my $v (@{$tickvals->{$name}}) {
    my $y=fmt($map_axis_y->($v,$name));
    my $txt=Xplot::Axis::tick_label($v,$axes->{$name}); $maxchars=length($txt) if length($txt)>$maxchars;
-   push @out,'<line x1="'.fmt($axpos+4*$start).'" y1="'.$y.'" x2="'.fmt($axpos+4*$end).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
+   push @$marks,'<line x1="'.fmt($axpos+4*$start).'" y1="'.$y.'" x2="'.fmt($axpos+4*$end).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
    # Keep the upper title clear of tick text; retain the tick itself.
    next if $label ne '' && $lp eq 'top' && abs($y+4-$title_y)<13;
    push @out,'<text x="'.fmt($axpos+$direction*($tick_gap+$outside)).'" y="'.$y.'" dy="0.35em" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{tick_style}),11,$req->{canvas}{foreground}//'#444').' text-anchor="'.($side eq 'left'?'end':'start').'">'.esc($txt).'</text>';
@@ -313,17 +316,18 @@ sub render {
   my $axpos=$side eq 'top'?$top-$placement->{offset}:$top+$ph+$placement->{offset};
   my $direction=$side eq 'top'?-1:1;
   my $mode=$axes->{$name}{tick_direction}//'outside';
+  my $marks=$mode eq 'outside' ? \@out : \@inward;
   my $start=$mode eq 'both' ? -$direction : 0;
   my $end=$mode eq 'inside' ? -$direction : $direction;
   my $outside=$mode eq 'inside' ? 0 : 4;
   push @out,'<line x1="'.fmt($left).'" y1="'.fmt($axpos).'" x2="'.fmt($left+$pw).'" y2="'.fmt($axpos).'" stroke="'.$foreground.'"/>';
   for my $v (@{subticks($ranges->{$name},$tickvals->{$name},$axes->{$name}//{},$pw)}) {
    my $x=fmt($map_axis_x->($v,$name));
-   push @out,'<line class="subtick" x1="'.$x.'" y1="'.fmt($axpos+2*$start).'" x2="'.$x.'" y2="'.fmt($axpos+2*$end).'" stroke="'.$foreground.'"/>';
+   push @$marks,'<line class="subtick" x1="'.$x.'" y1="'.fmt($axpos+2*$start).'" x2="'.$x.'" y2="'.fmt($axpos+2*$end).'" stroke="'.$foreground.'"/>';
   }
   for my $v (@{$tickvals->{$name}}) {
    my $x=fmt($map_axis_x->($v,$name));
-   push @out,'<line x1="'.$x.'" y1="'.fmt($axpos+4*$start).'" x2="'.$x.'" y2="'.fmt($axpos+4*$end).'" stroke="'.$foreground.'"/>';
+   push @$marks,'<line x1="'.$x.'" y1="'.fmt($axpos+4*$start).'" x2="'.$x.'" y2="'.fmt($axpos+4*$end).'" stroke="'.$foreground.'"/>';
    my $txt=tick_text($v,$axes->{$name}//{},$ranges->{$name},$v==$tickvals->{$name}[0]);
    my $half=length($txt)*3.5;
    my ($tx,$anchor)=($x,'middle');
@@ -509,6 +513,7 @@ sub render {
 
  }
  push @out,'</g>';
+ push @out,@inward;
  my $leg=$layout->{legend}//{};
  if (($leg->{position}//'none') ne 'none' && $leg->{height}) {
   my $ly=$leg->{y}+14;
