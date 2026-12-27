@@ -1,3 +1,10 @@
+# V31
+- Expand relative configuration fragments before YAML parsing (#37).
+- Preserve fixed numeric limits with automatic opposite bounds (#38).
+- Retain latest configured-range values and timestamps per view (#39).
+- Support inward and two-sided ticks with synchronized padding (#40).
+- Keep Cartesian clips rectangular under rounded frames (#41).
+
 # V28fixed
 - Clamp spiderweb polygon geometry to radial bounds without modifying data.
 - Detailed spiderweb sample diagnostics.
