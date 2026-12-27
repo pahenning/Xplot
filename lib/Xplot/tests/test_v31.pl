@@ -203,4 +203,26 @@ is_deeply(Xplot::Config::load_template('map')->{axes}{y}{range},{min=>0,offset=>
 put('sub/template.xplot',"canvas:\n  title: A\n  title: B\n");
 eval {Xplot::Config::load_template('demo')};
 like($@,qr/Invalid YAML.*demo.*line/,'malformed expanded YAML');
+{
+ local $Xplot::Config::DIRECTORY="$FindBin::Bin/../../../www/xplot";
+ my $example=Xplot::Engine::render(Xplot::Config::request('example_v31'));
+ ok($example->{success},'V31 example renders') or die explain $example;
+ my $svg=$example->{output}{content};
+ like($svg,qr/<path [^>]*fill="#87CEEB".*class="subtick"/s,'inward marks follow opaque fill');
+ require Xplot::PNG;
+ Xplot::PNG::convert($svg,"$dir/example.png");
+ ok(-s "$dir/example.png",'PNG export');
+}
+my $snapshot=encode_json(http(1)->{latest});
+my $pid=open my $child,'-|';
+die $! unless defined $pid;
+if (!$pid) {
+ require POSIX;
+ local $FW_chash={isChild=>1};
+ $value=8;
+ my $r=http(1,range=>'day',now=>time-86400,latest=>$snapshot);
+ POSIX::_exit(($r->{output}{content}//'') =~ m{8/2\.0/102/4/108} ? 0 : 1);
+}
+close $child;
+is($?,0,'fresh child uses only request snapshot');
 done_testing;
