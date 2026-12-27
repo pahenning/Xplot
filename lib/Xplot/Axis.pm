@@ -28,8 +28,8 @@ sub range_spec {
  die 'Invalid numeric range' if ref($r);
  my $n=qr/[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
  my $u=qr/(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
- if ($r =~ /\A\s*($n)\s+($n)(?:\s+([+-])\s*($u))?\s*\z/) {
-  return {min=>$1,max=>$2,offset=>defined($3)?($3 eq '-'?-1:1)*$4:0};
+ if ($r =~ /\A\s*($n|auto)\s+($n|auto)(?:\s+([+-])\s*($u))?\s*\z/) {
+  return {min=>$1 eq "auto"?undef:$1,max=>$2 eq "auto"?undef:$2,offset=>defined($3)?($3 eq '-'?-1:1)*$4:0};
  }
  if ($r =~ /\A\s*auto(?:\s+([+-])\s*($u))?\s*\z/) {
   return {offset=>defined($1)?($1 eq '-'?-1:1)*$2:0};
@@ -44,7 +44,19 @@ sub range {
  if (@v) { ($lo,$hi)=($v[0],$v[0]); for (@v) { $lo=$_ if $_<$lo; $hi=$_ if $_>$hi } }
  my $r=($cfg->{type}//'linear') eq 'time' ? ($cfg->{range}//{}) : range_spec($cfg->{range}); $lo=$r->{min} if defined $r->{min}; $hi=$r->{max} if defined $r->{max};
  die 'Invalid axis range' unless is_num($lo) && is_num($hi);
- die 'Log range must be positive' if $log && ($lo<=0 || $hi<=0); if ($lo==$hi) { if ($log) {$lo/=10;$hi*=10} else {$lo-=0.5; $hi+=0.5} } die 'Invalid axis range' unless $lo<$hi;
+ die 'Log range must be positive' if $log && ($lo<=0 || $hi<=0);
+ if ($lo >= $hi) {
+  my $numeric=($cfg->{type}//'linear') ne 'time';
+  my $fixed_min=$numeric && defined $r->{min};
+  my $fixed_max=$numeric && defined $r->{max};
+  die 'Invalid axis range' if $fixed_min && $fixed_max;
+  if ($fixed_min) { $hi=$log ? $lo*10 : $lo+.5 }
+  elsif ($fixed_max) { $lo=$log ? $hi/10 : $hi-.5 }
+  elsif ($lo==$hi) {
+   if ($log) {$lo/=10;$hi*=10} else {$lo-=.5;$hi+=.5}
+  }
+ }
+ die 'Invalid axis range' unless $lo<$hi;
  my $offset=$r->{offset}//0;
  die 'Invalid axis offset' unless is_num($offset);
  ($lo,$hi)=($lo+$offset,$hi+$offset);

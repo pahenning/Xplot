@@ -34,6 +34,39 @@ our $DIRECTORY = '/opt/fhem/www/xplot';
 
 #-----------------------------------------------
 # Load a YAML template
+use Cwd qw(abs_path);
+use File::Basename qw(dirname basename);
+
+sub _expand {
+  my ($file,$content,$root,@chain)=@_;
+  return $content if index($content,'$include{')<0;
+  my @lines=split /\r\n?|\n/,$content,-1;
+  for my $i (0..$#lines) {
+    next unless $lines[$i] =~ /\A( *)\$include\{([^{}]*)\} *\z/;
+    my ($indent,$name)=($1,$2);
+    my $where=join(' -> ',@chain,"$file line ".($i+1),$name);
+    die "Invalid include path: $where\n" unless $name =~ m{\A[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\z};
+    $name.='.xplot' unless basename($name) =~ /\.[^.]+\z/;
+    my $path=abs_path(dirname($file)."/$name");
+    die "Include not found: $where\n" unless defined $path;
+    die "Include outside configuration directory: $where\n" unless index($path,"$root/")==0;
+    die "Include cycle: $where\n" if grep {$_ eq $path} (@chain,$file);
+    die "Include not found: $where\n" unless -f $path;
+    open my $fh,'<:raw',$path or die "Cannot open include: $where: $!\n";
+    local $/;
+    my $raw=<$fh>;
+    close $fh;
+    my $part=eval {decode('UTF-8',$raw,FB_CROAK)};
+    die "Invalid UTF-8 in include: $where\n" if $@;
+    $part =~ s/^\x{feff}//;
+    $part=_expand($path,$part,$root,@chain,$file);
+    $part =~ s/(?:\r\n?|\n)\z//;
+    $part =~ s/^/$indent/mg;
+    $lines[$i]=$part;
+  }
+  return join("\n",@lines);
+}
+
 sub load_template {
   my ($name) = @_;
   die 'Invalid configuration name' unless defined $name && $name =~ /\A[A-Za-z0-9_.-]+\z/;
@@ -46,11 +79,34 @@ sub load_template {
   close $fh;
   eval { $content = decode('UTF-8', $content, FB_CROAK); 1 }
     or die "Invalid YAML in $file (location unknown): invalid UTF-8\n";
+  $content=_expand(abs_path($file),$content,abs_path($DIRECTORY)) if index($content,'$include{')>=0;
   my @lines=split /\r\n?|\n/,$content;
   for my $i (0..$#lines) {
     next unless $lines[$i] =~ /\A(?:\x{feff})? *(?:- +)*([^\S \r\n])/;
     my $char=$1 eq "\t" ? 'tab' : sprintf('U+%04X',ord($1));
     die "Invalid YAML in $file line ".($i+1).": $char in indentation\n";
+  }
+  # YAML::Tiny rejects inline mappings. Expand just the numeric axis range
+  # shorthand, leaving other YAML (including scalar content) untouched.
+  if ($content =~ /^ +range: *\{/m) {
+    my ($axes,$axis_indent,$field_indent);
+    for my $line (@lines) {
+      if ($line =~ /^\S/ && $line !~ /^#/) {
+        $axes=($line =~ /^axes: *(?:#.*)?$/);
+        undef $axis_indent;
+      }
+      next unless $axes && $line =~ /^( +)[^ #]/;
+      $axis_indent //= length($1);
+      if (length($1)==$axis_indent) { undef $field_indent; next }
+      $field_indent //= length($1);
+      next unless $line =~ /^( +)range: *\{([^{}]+)\} *(?:#.*)?$/ && length($1)==$field_indent;
+      my ($indent,$fields)=($1,$2);
+      my @entries=split /,/,$fields,-1;
+      next if grep {!/^\s*(?:min|max|offset)\s*:\s*[-+.0-9eE]+\s*$/} @entries;
+      for (@entries) {s/^\s+|\s+$//g; s/\s*:\s*/: /;}
+      $line=$indent.'range:'.join('',map {"\n$indent  $_"} @entries);
+    }
+    $content=join("\n",@lines)."\n";
   }
   my $yaml = eval {
     local $SIG{__WARN__} = sub { die $_[0] };
@@ -298,7 +354,14 @@ sub request {
 #-----------------------------------------------
 # Build a request from a loaded configuration
 sub request_config {
-  my ($cfg,$now,$override,$scoped)=@_;
+  my ($cfg,$now,$override,$scoped,$context)=@_;
+  $context //= {frozen=>defined $override};
+  my ($original,$device)=($cfg,$context->{device});
+  $context={%$context,identity=>sub {
+    require Digest::SHA;
+    require JSON::PP;
+    return Digest::SHA::sha256_hex(JSON::PP->new->canonical->utf8->encode([$device,$original]));
+  }};
   $cfg=dclone($cfg);
   $now = time unless defined $now;
   if (defined $override) {
@@ -458,7 +521,7 @@ sub request_config {
     (exists $cfg->{legend} ? (legend => $cfg->{legend}) : ()),
     (exists $cfg->{layout} ? (layout => $cfg->{layout}) : ()),
   });
-  Xplot::Variables::apply($request,$now,\%ranges);
+  Xplot::Variables::apply($request,$now,\%ranges,$context);
   return $request;
 }
 1;

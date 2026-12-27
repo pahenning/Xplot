@@ -53,8 +53,12 @@ sub calculate {
   my $lp=$axes->{$name}{label_position}//'side';
   die "Invalid label_position" unless $lp =~ /\A(?:side|top|bottom)\z/;
   if ($used_y->{$name} && $lp ne 'side' && $title ne '') {$endlabel{$name}=$lp;}
+  my $direction=$axes->{$name}{tick_direction}//'outside';
+  die "Invalid tick_direction for axis $name (outside, inside or both)"
+    unless $direction =~ /\A(?:outside|inside|both)\z/;
   # Conservative font metrics: 11px tick text, 12px title text.
   $extent{$name}=($pos eq 'left'||$pos eq 'right'?$max*$tf*.73+4:$tf+3)+$tick_gap+($title ne '' && !$endlabel{$name}?$af+$title_gap:0)+12;
+  $extent{$name}-=4 if $direction eq 'inside';
  }
  for my $name (keys %endlabel) {my $tw=length($axes->{$name}{label}//$name)*7+8;$extent{$name}=$tw if $tw>$extent{$name};}
  my %date_rows;

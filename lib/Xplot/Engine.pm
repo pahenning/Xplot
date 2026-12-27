@@ -84,7 +84,7 @@ sub render {
  my @panels;
  my $svg=eval { my $prepared=Xplot::Data::prepare($req); $prepared->{_interaction_panels}=\@panels if $req->{interaction}; Xplot::SVG::inline_styles(_render_dispatch($prepared)) };
  if ($@) { my $e=$@; $e =~ s/\s+at\s+\S+\s+line\s+\d+.*//s; return {api_version=>1,success=>0,error=>{code=>'RENDER_ERROR',message=>$e}} }
- return {api_version=>1,success=>1,output=>{format=>'svg',content=>$svg},warnings=>[], ($req->{interaction} ? (interaction=>{ %{$req->{interaction}}, panels=>\@panels }) : ())};
+ return {api_version=>1,success=>1,output=>{format=>'svg',content=>$svg},warnings=>[], ($req->{latest} ? (latest=>$req->{latest}) : ()), ($req->{interaction} ? (interaction=>{ %{$req->{interaction}}, panels=>\@panels }) : ())};
 }
 
 # Multi-viewport composition. Each panel is rendered by the existing single-

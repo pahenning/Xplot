@@ -1,0 +1,11 @@
+x:
+  type: linear
+  label: Stunde
+  range: 0 5
+  tick_direction: inside
+y:
+  type: linear
+  label: Pegel (m)
+  range: 0 auto
+  position: both
+  tick_direction: both

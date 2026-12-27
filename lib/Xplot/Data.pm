@@ -46,10 +46,9 @@ sub value_at {
 #-----------------------------------------------
 # Resolve constant last-value references for direct engine requests too.
 sub _last {
- my ($datasets,$id,$col,$precision)=@_;
- my $d=$datasets->{$id} or die "Unknown statistics dataset '$id'";
- $col //= (grep {$_ eq 'y'} @{$d->{columns}}) ? 'y' : $d->{columns}[1];
- my $v=Xplot::Variables::_stats($d,$col)->{currval};
+ my ($resolve,$fn,$id,$col,$precision)=@_;
+ my $v=$resolve->($fn eq 'lastval'?'currval':$fn,$id,$col);
+ $col //= 'y';
  die "Missing statistics data for $id.$col" unless defined $v;
  die 'Precision out of range' if defined($precision) && $precision>12;
  return defined($precision)?sprintf("%.${precision}f",$v):$v;
@@ -57,6 +56,7 @@ sub _last {
 # Prepare datasets for rendering
 sub prepare {
  my ($req)=@_;
+ my $resolve;
  my $datasets=$req->{datasets}//{}; my $coords=$req->{coordinates}//{main=>{x_axis=>'x',y_axis=>'y'}};
  my @objects;
  for my $orig (@{$req->{objects}//[]}) {
@@ -91,7 +91,7 @@ sub prepare {
   my $xc=$o->{x}//'x';my $yc=$o->{y}//'y';
   next if exists($idx{$xc}) && exists($idx{$yc}) && !defined($o->{function}) && !defined($o->{x_dataset}) && !defined($o->{shift_dataset});
   my $compile=sub {my ($key,$expr,$cols)=@_;my @r=eval {
-    $expr =~ s/\$(?:lastval|currval)\{([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?(?::(\d+))?\}/_last($datasets,$1,$2,$3)/ge;
+    $expr =~ s/\$(lastval|currval|latestval|latestdate)\{([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?(?::(\d+))?\}/_last(($resolve ||= Xplot::Variables::resolver($req)),$1,$2,$3,$4)/ge;
     compile_expression($expr,$cols)
    };if($@){my $err=$@;die "objects[".scalar(@objects)."] ($type, dataset $main): invalid expression for $key: $expr: $err";}return @r;};
   my ($xt,$xr)=$compile->("x",$xc,\%idx);my ($yt,$yr)=$compile->("y",$yc,\%idx);
