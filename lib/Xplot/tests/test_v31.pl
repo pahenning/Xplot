@@ -75,4 +75,21 @@ for my $name ('template','../demo','missing','../../escape','/etc/passwd') {
  eval {Xplot::Config::load_template('demo')};
  like($@,qr/include.*demo.*template.*line 1/i,"chain $name");
 }
+for my $mode (qw(outside inside both)) {
+ my $doc=plot(axes=>{map {$_=>{range=>'0 10',position=>'both',tick_direction=>$mode}} qw(x y)});
+ my ($clip)=$doc->findnodes('//*[local-name()="clipPath"]/*');
+ for my $dim (qw(x y)) {
+  for my $sign (-1,1) {
+   my $a=$clip->getAttribute($dim)+($sign==1?$clip->getAttribute($dim eq 'x'?'width':'height'):0);
+   for my $len (2,4) {
+    my $from=$a-($mode eq 'both'?$sign*$len:0);
+    my $to=$a+($mode eq 'inside'?-1:1)*$sign*$len;
+    my ($k,$j)=($dim.'1',$dim.'2');
+    ok($doc->findnodes(qq{//*[local-name()="line" and \@$k="$from" and \@$j="$to"]})->size,"$dim $sign $mode $len");
+   }
+  }
+ }
+}
+eval {plot(axes=>{x=>{tick_direction=>'bad'},y=>{}})};
+like($@,qr/tick_direction/,'invalid direction');
 done_testing;

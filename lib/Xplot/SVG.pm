@@ -275,10 +275,14 @@ sub render {
   for my $placement (@{$layout->{placements}{$name}}) { my $side=$placement->{side}; my $foreground=esc($axes->{$name}{style}{stroke}//$req->{canvas}{foreground}//'#444');
   my $axpos=$side eq 'left'?$left-$placement->{offset}:$left+$pw+$placement->{offset};
   my $direction=$side eq 'left'?-1:1;
+  my $mode=$axes->{$name}{tick_direction}//'outside';
+  my $start=$mode eq 'both' ? -$direction : 0;
+  my $end=$mode eq 'inside' ? -$direction : $direction;
+  my $outside=$mode eq 'inside' ? 0 : 4;
   push @out,'<line x1="'.fmt($axpos).'" y1="'.fmt($top).'" x2="'.fmt($axpos).'" y2="'.fmt($top+$ph).'" stroke="'.$foreground.'"/>';
   for my $v (@{subticks($ranges->{$name},$tickvals->{$name},$axes->{$name}//{},$ph)}) {
    my $y=fmt($map_axis_y->($v,$name));
-   push @out,'<line class="subtick" x1="'.fmt($axpos).'" y1="'.$y.'" x2="'.fmt($axpos+2*$direction).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
+   push @out,'<line class="subtick" x1="'.fmt($axpos+2*$start).'" y1="'.$y.'" x2="'.fmt($axpos+2*$end).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
   }
   my $maxchars=0;
   my $label=$axes->{$name}{label}//$name;
@@ -287,10 +291,10 @@ sub render {
   for my $v (@{$tickvals->{$name}}) {
    my $y=fmt($map_axis_y->($v,$name));
    my $txt=Xplot::Axis::tick_label($v,$axes->{$name}); $maxchars=length($txt) if length($txt)>$maxchars;
-   push @out,'<line x1="'.fmt($axpos).'" y1="'.$y.'" x2="'.fmt($axpos+4*$direction).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
+   push @out,'<line x1="'.fmt($axpos+4*$start).'" y1="'.$y.'" x2="'.fmt($axpos+4*$end).'" y2="'.$y.'" stroke="'.$foreground.'"/>';
    # Keep the upper title clear of tick text; retain the tick itself.
    next if $label ne '' && $lp eq 'top' && abs($y+4-$title_y)<13;
-   push @out,'<text x="'.fmt($axpos+$direction*($tick_gap+4)).'" y="'.$y.'" dy="0.35em" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{tick_style}),11,$req->{canvas}{foreground}//'#444').' text-anchor="'.($side eq 'left'?'end':'start').'">'.esc($txt).'</text>';
+   push @out,'<text x="'.fmt($axpos+$direction*($tick_gap+$outside)).'" y="'.$y.'" dy="0.35em" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{tick_style}),11,$req->{canvas}{foreground}//'#444').' text-anchor="'.($side eq 'left'?'end':'start').'">'.esc($txt).'</text>';
   }
   if ($label ne '') {
    if ($lp ne 'side') {
@@ -298,7 +302,7 @@ sub render {
     my $ly=$lp eq 'top'?$title_y:$fb->{y}+$fb->{height}+$title_gap+12;
     push @out,'<text x="'.fmt($lx).'" y="'.fmt($ly).'" text-anchor="middle" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{title_style}),12,$req->{canvas}{foreground}//'#444').'>'.esc($label).'</text>';
    } else {
-   my $lx=$axpos+$direction*(4+$tick_gap+$maxchars*8+$title_gap+6);
+   my $lx=$axpos+$direction*($outside+$tick_gap+$maxchars*8+$title_gap+6);
    push @out,'<text transform="translate('.fmt($lx).' '.fmt($top+$ph/2).') rotate(-90)" text-anchor="middle" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{title_style}),12,$req->{canvas}{foreground}//'#444').'>'.esc($label).'</text>';
    }
   }
@@ -308,20 +312,24 @@ sub render {
   for my $placement (@{$layout->{placements}{$name}}) { my $side=$placement->{side}; my $foreground=esc($axes->{$name}{style}{stroke}//$req->{canvas}{foreground}//'#444');
   my $axpos=$side eq 'top'?$top-$placement->{offset}:$top+$ph+$placement->{offset};
   my $direction=$side eq 'top'?-1:1;
+  my $mode=$axes->{$name}{tick_direction}//'outside';
+  my $start=$mode eq 'both' ? -$direction : 0;
+  my $end=$mode eq 'inside' ? -$direction : $direction;
+  my $outside=$mode eq 'inside' ? 0 : 4;
   push @out,'<line x1="'.fmt($left).'" y1="'.fmt($axpos).'" x2="'.fmt($left+$pw).'" y2="'.fmt($axpos).'" stroke="'.$foreground.'"/>';
   for my $v (@{subticks($ranges->{$name},$tickvals->{$name},$axes->{$name}//{},$pw)}) {
    my $x=fmt($map_axis_x->($v,$name));
-   push @out,'<line class="subtick" x1="'.$x.'" y1="'.fmt($axpos).'" x2="'.$x.'" y2="'.fmt($axpos+2*$direction).'" stroke="'.$foreground.'"/>';
+   push @out,'<line class="subtick" x1="'.$x.'" y1="'.fmt($axpos+2*$start).'" x2="'.$x.'" y2="'.fmt($axpos+2*$end).'" stroke="'.$foreground.'"/>';
   }
   for my $v (@{$tickvals->{$name}}) {
    my $x=fmt($map_axis_x->($v,$name));
-   push @out,'<line x1="'.$x.'" y1="'.fmt($axpos).'" x2="'.$x.'" y2="'.fmt($axpos+4*$direction).'" stroke="'.$foreground.'"/>';
+   push @out,'<line x1="'.$x.'" y1="'.fmt($axpos+4*$start).'" x2="'.$x.'" y2="'.fmt($axpos+4*$end).'" stroke="'.$foreground.'"/>';
    my $txt=tick_text($v,$axes->{$name}//{},$ranges->{$name},$v==$tickvals->{$name}[0]);
    my $half=length($txt)*3.5;
    my ($tx,$anchor)=($x,'middle');
    if ($x-$half<$left) { ($tx,$anchor)=($left,'start') }
    elsif ($x+$half>$left+$pw) { ($tx,$anchor)=($left+$pw,'end') }
-   push @out,'<text x="'.fmt($tx).'" y="'.fmt($axpos+$direction*(4+$tick_gap)+($direction>0?11:0)).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{tick_style}),11,$req->{canvas}{foreground}//'#444').' text-anchor="'.$anchor.'">'.esc($txt).'</text>';
+   push @out,'<text x="'.fmt($tx).'" y="'.fmt($axpos+$direction*($outside+$tick_gap)+($direction>0?11:0)).'" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{tick_style}),11,$req->{canvas}{foreground}//'#444').' text-anchor="'.$anchor.'">'.esc($txt).'</text>';
   }
   my $extra=$placement->{date_row}//0;
   if ($extra) {
@@ -329,7 +337,7 @@ sub render {
    my @months=qw(Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez);
    my $period=calendar_period($ranges->{$name});
    my $text=$period =~ /^(year|months)$/ ? $d[5]+1900 : ($period eq 'day' ? $d[3].'. ' : '').$months[$d[4]].' '.($d[5]+1900);
-   my $y=$axpos+$direction*(4+$tick_gap+$extra)+($direction>0?11:0);
+   my $y=$axpos+$direction*($outside+$tick_gap+$extra)+($direction>0?11:0);
    my @positions=($ranges->{$name}[0]);
    if ($period =~ /^(year|months)$/) {
     push @positions,grep {$_>$positions[0] && (localtime($_))[4]==0} @{$tickvals->{$name}};
@@ -342,7 +350,7 @@ sub render {
   }
   my $label=$axes->{$name}{label}//$name;
   if ($label ne '') {
-   my $ly=$axpos+$direction*(4+$tick_gap+14+$title_gap+$extra)+($direction>0?9:0);
+   my $ly=$axpos+$direction*($outside+$tick_gap+14+$title_gap+$extra)+($direction>0?9:0);
    push @out,'<text x="'.fmt($left+$pw/2).'" y="'.fmt($ly).'" text-anchor="middle" '.Xplot::Typography::attrs(Xplot::Typography::merge($cs,$axes->{$name}{style},$axes->{$name}{title_style}),12,$req->{canvas}{foreground}//'#444').'>'.esc($label).'</text>';
   }
  }
