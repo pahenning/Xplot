@@ -210,10 +210,10 @@ sub Xplot_LoadConfig {
 #-----------------------------------------------
 # Build the rendering request
 sub Xplot_Request {
-  my ($name,$range,$now,$cfg,$scoped) = @_;
+  my ($name,$range,$now,$cfg,$scoped,$context) = @_;
   my $hash = $defs{$name};
   die "Unknown plot device: $name" unless $hash;
-  return Xplot::Config::request_config($cfg // Xplot_LoadConfig($name),$now,$range,$scoped) if ($hash->{SOURCE_TYPE}//'') eq 'config';
+  return Xplot::Config::request_config($cfg // Xplot_LoadConfig($name),$now,$range,$scoped,$context//{frozen=>0}) if ($hash->{SOURCE_TYPE}//'') eq 'config';
   my $device = $hash->{SOURCE_DEVICE};
   my $reading = $hash->{SOURCE_READING};
   die 'No source configured' unless defined $device && defined $reading;
@@ -252,6 +252,23 @@ sub Xplot_Request {
 
 #-----------------------------------------------
 # Render a plot and return its metadata
+# Accept display data only. Convert scalars to numbers before substitution.
+sub Xplot_Snapshot {
+  my ($raw)=@_;
+  return unless defined $raw;
+  die "Invalid latest snapshot size\n" if ref($raw) || length($raw)>8192;
+  my $s=eval { JSON::PP->new->max_depth(4)->decode($raw) };
+  die "Invalid latest snapshot\n" unless ref($s) eq 'HASH' && keys(%$s)==2 &&
+    ($s->{identity}//'') =~ /\A[a-f0-9]{64}\z/ && ref($s->{pairs}) eq 'HASH';
+  for my $key (keys %{$s->{pairs}}) {
+    my $pair=$s->{pairs}{$key};
+    die "Invalid latest pair\n" unless $key =~ /\A[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\z/ &&
+      ref($pair) eq 'ARRAY' && @$pair==2 && !grep {!Xplot::Axis::is_num($_)} @$pair;
+    $_=0+$_ for @$pair;
+  }
+  return $s;
+}
+
 sub Xplot_Render {
   my ($name,$range,$now,$web_link,$forked,$options) = @_;
   $options //= {};
@@ -272,7 +289,16 @@ sub Xplot_Render {
       }
     }
     die "Navigation disabled\n" if $options->{public} && defined($range) && !$settings;
-    my $req=Xplot_Request($name,$range,$now,$cfg,$options->{public});
+    my $live=$options->{live}//0;
+    die "Invalid live flag\n" unless $live =~ /\A[01]\z/;
+    my $frozen=defined($range) || defined($options->{latest});
+    if ($live && $settings && defined($range) &&
+        $range eq "$settings->{range} ".(0+$settings->{offset})) {
+      $frozen=0;
+    }
+    my $context={device=>[$name,$defs{$name}{'.SOURCE_CONFIG'}//$defs{$name}{SOURCE_CONFIG}],
+      frozen=>$frozen,snapshot=>scalar Xplot_Snapshot($options->{latest})};
+    my $req=Xplot_Request($name,$range,$now,$cfg,$options->{public},$context);
     if ($options->{padding} && %{$options->{padding}}) {
       $req->{layout}={%{$req->{layout}//{}},override_padding=>$options->{padding}};
     }
@@ -353,7 +379,7 @@ sub Xplot_FW_detail {
     }
   }
   my $base=Xplot::SVG::esc($FW_ME//'/fhem');
-  my $script=join '',map {'<script type="module" src="'.$base.'/xplot/'.$_.'?v=sync2"></script>'} qw(xplot.js navigation.js);
+  my $script=join '',map {'<script type="module" src="'.$base.'/xplot/'.$_.'?v=31"></script>'} qw(xplot.js navigation.js);
   return $script.'<div class="xplot" data-xplot-device="'.Xplot::SVG::esc($name).
     '" data-xplot-base="'.$base.'" style="max-width:100%;min-height:40px" aria-busy="true">Loading plot...</div>';
 }
@@ -375,7 +401,7 @@ sub Xplot_showLog {
     }
     my %padding=map { $_=>$FW_webArgs{"padding_$_"} }
       grep {exists $FW_webArgs{"padding_$_"}} qw(left right top bottom);
-    Xplot_Render($name,$range,$now,1,$FW_chash && $FW_chash->{isChild},{padding=>\%padding});
+    Xplot_Render($name,$range,$now,1,$FW_chash && $FW_chash->{isChild},{live=>$FW_webArgs{live},latest=>$FW_webArgs{latest},padding=>\%padding});
   };
   if ($@ || !$result) {
     my $error=$@ || 'Unknown render error';
@@ -390,7 +416,7 @@ sub Xplot_HTTP {
   my ($arg)=@_;
   my @response=eval {
     my %q=%FW_webArgs;
-    my %allowed=map {$_=>1} qw(dev format range offset now width height device_link fwcsrf padding_left padding_right padding_top padding_bottom);
+    my %allowed=map {$_=>1} qw(dev format live latest range offset now width height device_link fwcsrf padding_left padding_right padding_top padding_bottom);
     die "Unknown HTTP parameter\n" if grep {!$allowed{$_}} keys %q;
     my $name=$q{dev}//'';
     die "Unknown Xplot device\n" unless $defs{$name} && ($defs{$name}{TYPE}//'') eq 'Xplot';
@@ -409,7 +435,7 @@ sub Xplot_HTTP {
       $range.=" $offset"; Xplot::Range::bounds($range,$now);
     }
     my %padding=map { $_=>$q{"padding_$_"} } grep {exists $q{"padding_$_"}} qw(left right top bottom);
-    my $r=Xplot_Render($name,$range,$now,$q{device_link}//0,$FW_chash && $FW_chash->{isChild},{public=>1,padding=>\%padding,width=>$q{width},height=>$q{height}});
+    my $r=Xplot_Render($name,$range,$now,$q{device_link}//0,$FW_chash && $FW_chash->{isChild},{public=>1,live=>$q{live},latest=>$q{latest},padding=>\%padding,width=>$q{width},height=>$q{height}});
     die (($r->{error}{message}//'Render failed')."\n") unless $r->{success};
     return ('application/json; charset=UTF-8',JSON::PP->new->ascii->encode($r)) if $format eq 'json';
     my $svg=$r->{output}{content};

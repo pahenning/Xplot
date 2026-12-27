@@ -25,13 +25,19 @@
     views.set(el,view);
     return view;
   }
-  async function load(el, range, now, syncing=false) {
+  async function load(el, range, now, syncing=false, live=false) {
     const view=views.get(el);
     view.controller?.abort();
     const controller=view.controller=new AbortController();
     const padding=view.padding;
     const device=el.dataset.xplotDevice;
+    const identity=JSON.stringify([el.dataset.xplotBase,device]);
+    if(view.identity!==identity){view.latest=null;view.identity=identity;}
     const q=new URLSearchParams({dev:device});
+    if(view.latest&&(syncing||range!==undefined)){
+      q.set('latest',JSON.stringify(view.latest));
+      if(live&&!syncing)q.set('live','1');
+    }
     for(const [side,value] of Object.entries(padding))q.set('padding_'+side,value);
     if(range!==undefined) {q.set('range',range);q.set('now',now);}
     const csrf=document.body.getAttribute('fwcsrf'); if(csrf)q.set('fwcsrf',csrf);
@@ -46,17 +52,19 @@
       if(controller.signal.aborted)throw new DOMException('Stale','AbortError');
       if(!result.success&&Object.keys(padding).length&&/Insufficient space|exceed/i.test(result.error?.message||'')){
         view.padding={};
-        return load(el,range,now,syncing);
+        return load(el,range,now,syncing,live);
       }
       if(!result.success) throw new Error('Xplot error: '+(result.error?.message||'unknown error'));
       const doc=new DOMParser().parseFromString(result.output.content,'image/svg+xml');
       if(doc.documentElement.localName!=='svg'||doc.querySelector('parsererror')) throw new Error('Invalid SVG');
-      return {svg:document.importNode(doc.documentElement,true),result,controller,range,now,syncing,padding};
+      return {identity,svg:document.importNode(doc.documentElement,true),result,controller,range,now,syncing,padding};
     } catch(e) {e.device=device;throw e;}
   }
   function display(el, loaded) {
     const view=views.get(el);
     if(!view||!el.isConnected||view.controller!==loaded.controller)return;
+    if(loaded.identity!==JSON.stringify([el.dataset.xplotBase,el.dataset.xplotDevice]))return;
+    view.latest=loaded.result.latest;
     view.range=loaded.range;
     view.now=loaded.now;
     view.padding=loaded.padding;
@@ -126,7 +134,7 @@
     });
     for (const members of groups.values()) {
       const cfg = members[0].cfg;
-      let range = cfg.range, anchor = new Date(), offset = cfg.offset || 0;
+      let range = cfg.range, anchor = new Date(), offset = Number(cfg.offset || 0), anchored=false;
       const bar = document.createElement('div'); bar.className = 'xplot-navigation';
       members[0].el.before(bar);
       for(const member of members)views.get(member.el).leave=()=>{
@@ -155,21 +163,28 @@
         if(busy)return; busy=true;
         const active=members.slice();
         for(const {el} of active)views.get(el).navigating=true;
-        const old=[range,anchor,offset];
+        const old=[range,anchor,offset,anchored];
         try {
           if(key==='in'||key==='out') {
+            if(offset!==0)anchored=true;
             anchor=shift(anchor,range,offset); offset=0;
             let i=cfg.levels.indexOf(range); if(i<0)i=cfg.levels.indexOf('day');
             range=cfg.levels[Math.max(0,Math.min(cfg.levels.length-1,i+(key==='in'?-1:1)))];
           } else if(key==='prev') offset--;
           else if(offset<0) offset++;
-          else anchor=new Date(Math.min(Date.now(),shift(anchor,range,1).getTime()));
+          else {
+            const now=Date.now();
+            anchor=new Date(Math.min(now,shift(anchor,range,1).getTime()));
+            anchored=anchor.getTime()<now;
+          }
+          if(!anchored&&active.some(({el})=>views.get(el).latest))anchor=new Date();
           const spec=(range+' '+offset).replace(/ /g,'_');
-          const results=await Promise.all(active.map(({el})=>load(el,spec,Math.floor(anchor.getTime()/1000))));
+          const results=await Promise.all(active.map(({el,cfg})=>load(el,spec,Math.floor(anchor.getTime()/1000),
+            false,!anchored&&range===cfg.range&&offset===Number(cfg.offset||0))));
           results.forEach((loaded,i)=>display(active[i].el,loaded));
           status.textContent='';
         } catch(e) {
-          [range,anchor,offset]=old; status.textContent='';
+          [range,anchor,offset,anchored]=old; status.textContent='';
           if(e.device) {
             const link=document.createElement('a');
             link.href='?detail='+encodeURIComponent(e.device); link.textContent=e.device;

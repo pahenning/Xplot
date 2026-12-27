@@ -332,7 +332,14 @@ sub request {
 #-----------------------------------------------
 # Build a request from a loaded configuration
 sub request_config {
-  my ($cfg,$now,$override,$scoped)=@_;
+  my ($cfg,$now,$override,$scoped,$context)=@_;
+  $context //= {frozen=>defined $override};
+  my ($original,$device)=($cfg,$context->{device});
+  $context={%$context,identity=>sub {
+    require Digest::SHA;
+    require JSON::PP;
+    return Digest::SHA::sha256_hex(JSON::PP->new->canonical->utf8->encode([$device,$original]));
+  }};
   $cfg=dclone($cfg);
   $now = time unless defined $now;
   if (defined $override) {
@@ -492,7 +499,7 @@ sub request_config {
     (exists $cfg->{legend} ? (legend => $cfg->{legend}) : ()),
     (exists $cfg->{layout} ? (layout => $cfg->{layout}) : ()),
   });
-  Xplot::Variables::apply($request,$now,\%ranges);
+  Xplot::Variables::apply($request,$now,\%ranges,$context);
   return $request;
 }
 1;

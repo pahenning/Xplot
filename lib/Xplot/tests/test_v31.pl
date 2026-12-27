@@ -92,4 +92,110 @@ for my $mode (qw(outside inside both)) {
 }
 eval {plot(axes=>{x=>{tick_direction=>'bad'},y=>{}})};
 like($@,qr/tick_direction/,'invalid direction');
+use JSON::PP;
+require "$FindBin::Bin/../../../FHEM/98_Xplot.pm";
+our (%defs,%FW_webArgs,$FW_chash);
+sub Log3 {}
+sub AttrVal {$_[2]}
+sub Authorized {1}
+$defs{P}={TYPE=>'Xplot',SOURCE_TYPE=>'config','.SOURCE_CONFIG'=>'live'};
+put('live.xplot',<<'YAML');
+api_version: 1
+navigation:
+  enabled: true
+canvas:
+  $include{title}
+sources:
+  d:
+    type: dblog
+    device: DB
+    source: sensor
+    reading: value
+    range: day
+axes:
+  x:
+    type: time
+    range: day
+  y:
+    type: linear
+    range: 0 auto
+    tick_direction: both
+coordinates:
+  main:
+    x_axis: x
+    y_axis: y
+objects:
+  - type: lines
+    dataset: d
+YAML
+my $title='title: "$lastval{d}/$latestval{d:1}/$latestdate{d}/$latestval{d.z}/$currdate{d}"';
+put('title.xplot',$title);
+my ($calls,$passes,$value)=(0,0,1);
+my $stats=\&Xplot::Variables::_stats;
+no warnings qw(redefine once);
+local *Xplot::Variables::_stats=sub {++$passes; $stats->(@_)};
+local *Xplot::Source::DbLog::get_data=sub {
+ ++$calls;
+ return {columns=>[qw(x y z)],rows=>$value?[[$value+100,$value,2*$value]]:[]};
+};
+sub http {
+ my ($public,%args)=@_;
+ local %FW_webArgs=(dev=>'P',format=>'json',%args);
+ my (undef,$body)=$public?Xplot_HTTP(''):Xplot_showLog('');
+ return decode_json($body);
+}
+for my $public (0,1) {
+ for my $fork (0,1) {
+  local $FW_chash={isChild=>$fork};
+  $calls=$passes=0;
+  $value=1;
+  my $r=http($public);
+  ok($r->{success},"initial public=$public fork=$fork") or die explain $r;
+  is($passes,2,'one statistics pass per pair');
+  is_deeply($r->{latest}{pairs},{'d.y'=>[1,101],'d.z'=>[2,101]},'referenced pairs');
+  my $raw=encode_json($r->{latest});
+  $value=3;
+  my %nav=(now=>time-86400,range=>$public?'day':'day_0');
+  like(http($public,%nav,latest=>$raw)->{output}{content},qr{3/1\.0/101/2/103},'historical anchor, offset zero');
+  like(http($public,%nav)->{output}{content},qr{3/-/-/-/103},'missing snapshot');
+  like(http($public,latest=>$raw,padding_left=>120)->{output}{content},qr{3/1\.0/101/2/103},'layout only');
+  like(http($public,%nav,now=>time,latest=>$raw,live=>1)->{output}{content},qr{3/3\.0/103/6/103},'return live');
+  is($calls,5,'one query per request');
+  $value=0;
+  is_deeply(http($public)->{latest}{pairs},{},'empty refresh');
+  for my $bad ('x'x8193,'{}','[]',map {encode_json({identity=>'a'x64,pairs=>{'d.y'=>$_}})} ([1],['NaN',1],['1e999',2],[{},1])) {
+   ok(!http($public,latest=>$bad)->{success},'reject bad snapshot');
+  }
+  $value=2;
+  put('title.xplot',$title."\nwidth: 650");
+  like(http($public,%nav,latest=>$raw)->{output}{content},qr{2/-/-/-/102},'discard after edit');
+  put('title.xplot',$title);
+ }
+}
+SKIP: {
+ skip 'Node.js not installed',1 unless grep {-x "$_/node"} split /:/,$ENV{PATH};
+ is(system('node',"$FindBin::Bin/latest.js"),0,'component and FHEMWEB snapshots, retry, stale responses and 100 refreshes');
+}
+my $multi=plot(canvas=>{width=>600,height=>520,frame=>'rounded'},
+ viewports=>{a=>{row=>0,column=>0},b=>{row=>1,column=>0}},
+ coordinates=>{map {$_=>{viewport=>$_,x_axis=>'x',y_axis=>'y'}} qw(a b)},
+ objects=>[map {{type=>'lines',dataset=>'d',coordinates=>$_,fill=>1,style=>{fill=>'skyblue'},label=>'Water'}} qw(a b)],
+ legend=>{background=>'white',position=>'top'});
+is($multi->findnodes('//*[local-name()="clipPath" and not(contains(@id,"-legend")) and not(contains(@id,"-fill-"))]/*[not(@rx)]')->size,2,'two rectangular viewport clips');
+is($multi->findnodes('//*[contains(@id,"-legend")]/*[@rx]')->size,2,'separate rounded legends');
+for my $type (qw(log time)) {
+ my $doc=plot(axes=>{x=>{type=>$type,range=>{min=>1,max=>10000},tick_direction=>'both'},
+   y=>{tick_direction=>'inside',ticks=>[[0,'Dry'],[10,'Wet']]}},
+   layout=>{sync=>{horizontal=>'column',vertical=>'row'}});
+ like($doc->toString,qr/>Wet</,"explicit label $type");
+ like($doc->toString,qr/data-xplot-sync-vertical="row"/,"vertical sync $type");
+ like($doc->toString,qr/data-xplot-sync-horizontal="column"/,"horizontal sync $type");
+}
+my $derived={api_version=>1,axes=>{x=>{},y=>{}},
+ datasets=>{d=>{columns=>[qw(x y)],rows=>[[1,4],[2,5]]}},
+ objects=>[{type=>'lines',dataset=>'d',y=>'y+$latestval{d}+$latestdate{d}'}]};
+$passes=0;
+my $result=Xplot::Engine::render($derived);
+is_deeply($result->{latest}{pairs},{'d.y'=>[5,2]},'derived expression snapshot') or diag explain $result;
+is($passes,1,'derived statistics shared');
 done_testing;
