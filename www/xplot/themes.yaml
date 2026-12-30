@@ -17,7 +17,7 @@ themes:
         cross: true
         color: navy
         background: aliceblue
-    plot_background: '#FFFFE7'
+    plot_background: '#F7F8F7'
     foreground: '#333333'
     grid: '#dddddd'
     frame: '#888888'
